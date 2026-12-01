@@ -1,6 +1,6 @@
 # Pixel Character Creator
 
-Make a DS-era (Gen 4 style) overworld sprite in the browser: pick a body type, skin tone, hair, outfit and accessories, walk it around a little route, and export a 4-direction walking sprite sheet.
+Make a DS-era overworld sprite in the HeartGold/SoulSilver style (big textured hair, small face, short body, near-black outlines) in the browser: pick a body type, skin tone, hair, outfit and accessories, walk it around a little route, and export a 4-direction walking sprite sheet.
 
 ![Sample sprite sheet](docs/sample-sheet.png)
 
@@ -10,8 +10,8 @@ Open `index.html` in any browser. It's a single self-contained file with no inst
 
 - **Boy / Girl** body types (the girl type adds lashes and swaps to a matching hairstyle and skirt; every item works on both)
 - **Skin tone and eye color**: presets plus a custom color picker, and optional rosy cheeks
-- **9 hairstyles**: bald, short, spiky, buzz, bob, long, ponytail, twin tails, bun; any color, plus hair-tie color
-- **Outfits**: T-shirt, long sleeve, tank top, jacket, hoodie, dress · pants, shorts, skirt · sneakers, boots, slip-ons
+- **10 hairstyles**: bald, short, spiky, curly, buzz, bob, long, ponytail, twin tails, bun; any color, plus hair-tie color
+- **Outfits**: T-shirt, long sleeve, tank top, jacket, vest, hoodie, dress · pants, shorts, skirt · sneakers, boots, slip-ons
 - **Extras**: cap, beanie, beret, sun hat, bow · round glasses, shades · backpack, satchel · scarf
 - **All 4 directions** with walk frames; use the D-pad or arrow keys to turn and walk
 - Shading and outlines are generated from each color you pick, with hue-shifted shadows like hand-made sprites

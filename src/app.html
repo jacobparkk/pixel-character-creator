@@ -260,7 +260,7 @@ function renderAll() {
     const preview = k === 'gender' ? genderApply({ ...state }, v) : { ...state, [k]: v };
     if (k === 'hair') preview.hat = 'none';
     const c = b.querySelector('canvas'), buf = E.render(preview, 'down', 0);
-    const top = HEADK.has(k) ? 2 : 4, ctx = c.getContext('2d'), id = ctx.createImageData(20, c.height);
+    const top = HEADK.has(k) ? 1 : 4, ctx = c.getContext('2d'), id = ctx.createImageData(20, c.height);
     for (let y = 0; y < c.height; y++) id.data.set(buf.subarray(((y + top) * 32 + 6) * 4, ((y + top) * 32 + 26) * 4), y * 80);
     ctx.putImageData(id, 0, 0);
   });
@@ -329,8 +329,8 @@ $('#rand').addEventListener('click', () => {
   const g = Math.random() < 0.5 ? 'male' : 'female', f = g === 'female';
   state = {
     gender: g, skin: pickR(PAL.skin), eye: pickR(PAL.eye), blush: f && Math.random() < 0.5,
-    hair: pickR(f ? ['long', 'bob', 'ponytail', 'twintails', 'bun', 'short'] : ['short', 'spiky', 'buzz', 'short', 'bob']), hairColor: pickR(PAL.hair), hairTie: pickR(PAL.cloth),
-    top: pickR(f ? ['tee', 'dress', 'hoodie', 'tank', 'jacket', 'longsleeve'] : ['tee', 'jacket', 'hoodie', 'longsleeve', 'tank']), topColor: pickR(PAL.cloth), topAccent: pickR(PAL.cloth),
+    hair: pickR(f ? ['long', 'bob', 'ponytail', 'twintails', 'bun', 'short', 'curly'] : ['short', 'spiky', 'buzz', 'short', 'curly']), hairColor: pickR(PAL.hair), hairTie: pickR(PAL.cloth),
+    top: pickR(f ? ['tee', 'dress', 'hoodie', 'tank', 'jacket', 'longsleeve', 'vest'] : ['tee', 'jacket', 'hoodie', 'longsleeve', 'tank', 'vest']), topColor: pickR(PAL.cloth), topAccent: pickR(PAL.cloth),
     bottom: pickR(f ? ['skirt', 'shorts', 'pants'] : ['pants', 'shorts']), bottomColor: pickR(PAL.cloth),
     shoes: pickR(['sneakers', 'sneakers', 'boots', 'slipons']), shoesColor: pickR(PAL.cloth), shoesAccent: pickR(['#f4f4f4', '#f4f4f4', '#33333d']),
     hat: Math.random() < 0.5 ? 'none' : pickR(f ? ['beret', 'bow', 'sunhat', 'beanie', 'cap'] : ['cap', 'cap', 'beanie', 'sunhat']), hatColor: pickR(PAL.cloth), hatAccent: pickR(PAL.cloth),
