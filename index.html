@@ -217,9 +217,9 @@ input[type=text],select{min-height:44px;font-size:16px;padding:6px 10px;border-r
   // Regions: S skin (head/neck)  T torso  C torso centre  U shoulder/sleeve  F forearm  P hand
   //          W hips  N legs  B shoe  X shoe trim
   const HEAD = [
-    '......SSSSSSSS......|......oooooooo......',
-    '....SSSSSSSSSSSS....|....oo11111111oo....',
-    '...SSSSSSSSSSSSSS...|...o111111111111o...',
+    '.....SSSSSSSSSS.....|.....oooooooooo.....',
+    '....SSSSSSSSSSSS....|....o3311111111o....',
+    '...SSSSSSSSSSSSSS...|...o331111111111o...',
     '...SSSSSSSSSSSSSS...|...o111111111111o...',
     '...SSSSSSSSSSSSSS...|...o111111111111o...',
     '...SSSSSSSSSSSSSS...|...o111111111111o...',
@@ -316,31 +316,29 @@ input[type=text],select{min-height:44px;font-size:16px;padding:6px 10px;border-r
     '............hhhh....',
   ]; // rows 13-19
   const SPIKES = [
-    '........h...........',
-    '....h..hh...h.......',
-    '....hh.hhh.hhh..h...',
+    '.....h....hh........',
+    '....hhh..hhhh..h....',
     '...hhhhhhhhhhhhhhh..',
     '..hhhhhhhhhhhhhhhhh.',
-    'hhhhhiiihhhhhhhhhhhh',
-    '.hhhiiiihhhhhhhhhhh.',
-    'hhhhhiiihhhhhhhhhHhh',
-    '.hhhhhhhhhhhhhhhhHh.',
-    'hhhhhhhhhhhhhhhhhhHh',
+    '.hhhhhhhhhhhhhhhhhhh',
+    '..hhhhhhhhhhhhhhhhh.',
+    'hhhhhhhhhhhhhhhhhhh.',
+    '.hhhhhhhhhhhhhhhhhhh',
+    '.hhhhhhhhhhhhhhhhhh.',
     '.hhHhhhhHhhhhHhhHHh.',
-  ]; // rows 2-12
+  ]; // rows 3-12
   const SSPIKES = [
-    '...........h........',
-    '.......h..hh...h....',
-    '.......hh.hhh.hh..h.',
-    '......hhhhhhhhhhhhh.',
+    '..........h....h....',
+    '.......hhhh..hhh....',
+    '......hhhhhhhhhhhh..',
     '....hhhhhhhhhhhhhhhh',
-    '...hhhiiihhhhhhhhhh.',
-    '..hhhiiiihhhhhhhhhhh',
-    '..hhhhiiihhhhhhhhHh.',
-    '.hhhhhhhhhhhhhhhhhHh',
-    '..hhhhhhhhhHhhhhhHh.',
-    '..hHhhhHhhhhhhHhHHhh',
-  ]; // rows 2-12
+    '...hhhhhhhhhhhhhhhh.',
+    '..hhhhhhhhhhhhhhhhhh',
+    '..hhhhhhhhhhhhhhhhh.',
+    '..hhhhhhhhhhhhhhhhhh',
+    '..hhhhhhhhhhhhhhhhh.',
+    '..hHhhhHhhhhhhHhHHh.',
+  ]; // rows 3-12
   const CURLY = [
     '......hhhhhhhh......',
     '....hhhhiihhhhhh....',
@@ -379,9 +377,9 @@ input[type=text],select{min-height:44px;font-size:16px;padding:6px 10px;border-r
     },
     spiky: {
       name: 'Spiky',
-      down: { over: M(2, [...SPIKES, BANGS[0], 'hhhhH.Hh.hh.hH.Hhhhh', BANGS[2], 'hhh..............hhh', BANGS[4], BANGS[5]]) },
-      up: { over: M(2, [...SPIKES, ...BACK]) },
-      side: { over: M(2, [...SSPIKES, ...SBACK]) },
+      down: { over: M(3, [...SPIKES, ...BANGS]) },
+      up: { over: M(3, [...SPIKES, ...BACK]) },
+      side: { over: M(3, [...SSPIKES, ...SBACK]) },
     },
     curly: {
       name: 'Curly',
@@ -407,7 +405,7 @@ input[type=text],select{min-height:44px;font-size:16px;padding:6px 10px;border-r
         under: M(12, ['....................', ...fill(12, 'hhhhhhhhhhhhhhhhhhhh'), 'hHhhhhhhhhhhhhhhhhHh', 'H.H..............H.H']),
         over: M(5, [...CROWN, BANGS[0], BANGS[1], BANGS[2], ...fill(4, '.hhh............hhh.'), '.hhH............Hhh.', '..H..............H..']),
       },
-      up: { over: M(5, [...CROWN, '.hhhhhhhhhhhhhhhhHh.', '.hhHhhhhhHhhhhhHHHh.', ...fill(3, '.hhhhhhhhhhhhhhhhHh.'), '.hhhhhHhhhhhhHhhhHh.', ...fill(4, '.hhhhhhhhhhhhhhhhHh.'), '.hhHhhhhhHhhhhhHHHh.', '.hhhhhhhhhhhhhhhhHh.', '.hHHhHHhHHhHHhHHhHh.', '..H.HH.HH..HH.HH.H..']) },
+      up: { over: M(5, [...CROWN, ...fill(2, '.hhhhhhhhhhhhhhhhhh.'), ...fill(9, '.hhhhhHhhhhhhHhhhhh.'), '..hhhhHhhhhhhHhhhh..', '..hhhhhh....hhhhhh..', '...hhhh......hhhh...', '....hh........hh....']) },
       side: { over: M(5, [...SCROWN, SBACK[0], SBACK[1], ...fill(3, '..........hhhhhhhhh.'), ...fill(7, '...........hhhhhhhh.'), '...........hhHhhhHh.', '...........H.HH.H.H.']) },
     },
     ponytail: {
@@ -417,7 +415,7 @@ input[type=text],select{min-height:44px;font-size:16px;padding:6px 10px;border-r
         over: M(5, [...CROWN, ...FBANGS]),
       },
       up: {
-        over: [M(5, [...CROWN, ...BACK]), M(8, ['........aaaa........', '........hhhh........', '........hhhh........', '........hhhh........', ...fill(9, '........hhhh........'), '........hhHh........', '........hHHh........', '.........HH.........', '.........H..........'])],
+        over: [M(5, [...CROWN, ...BACK]), M(8, ['........aaaa........', '.......hhhhhh.......', '.......hhhhhh.......', '.......hhhhhh.......', ...fill(8, '.......hhhhhh.......'), '........hhhh........', '........hhHh........', '........hHHh........', '.........HH.........', '.........H..........'])],
       },
       side: {
         over: [M(5, [...SCROWN, ...SBACK]), M(7, ['..............ahhh..', '..............ahhhh.', '................hhhh', '................hhhh', '................hHhh', '................hhhh', '................hhhh', '................hhHh', '................hhhH', '.................hHH', '..................H.'])],
@@ -445,8 +443,8 @@ input[type=text],select{min-height:44px;font-size:16px;padding:6px 10px;border-r
   };
 
   const EYES = {
-    down: { male: M(17, ['......ex....xe......']), female: M(16, ['.....xxx....xxx.....', '......ex....xe......']) },
-    side: { male: M(17, ['.....xe.............']), female: M(16, ['....xxx.............', '.....xe.............']) },
+    down: { male: M(16, ['......xx....xx......', '......we....ew......']), female: M(16, ['.....xxx....xxx.....', '......we....ew......']) },
+    side: { male: M(16, ['.....xx.............', '.....ew.............']), female: M(16, ['....xxx.............', '.....ew.............']) },
   };
   const BLUSH = { down: M(18, ['.....rr......rr.....']), side: M(18, ['......rr............']) };
 
@@ -478,19 +476,33 @@ input[type=text],select{min-height:44px;font-size:16px;padding:6px 10px;border-r
     slipons: { name: 'Slip-ons', map: { B: 'main', X: 'main' } },
   };
 
-  const same = m => ({ down: { over: m }, up: { over: m }, side: { over: m } });
+  const same = (m, clip) => ({ down: { over: m, clip }, up: { over: m, clip }, side: { over: m, clip } });
   const HATS = {
     none: { name: 'None' },
     cap: {
-      name: 'Cap', accent: 'Band',
-      down: { over: M(3, ['......########......', '....############....', '...##3####aa#####...', '..###3####aa######..', '..################..', '.##################.', '.aaaaaaaaaaaaaaaaaa.', '..2222222222222222..', '...##############...']) },
-      up: { over: M(3, ['......########......', '....############....', '...##############...', '..###3############..', '..################..', '.##################.', '.aaaaaaaaaaaaaaaaaa.', '..######....######..']) },
-      side: { over: M(3, ['.......########.....', '.....############...', '....##3###aa######..', '...###3###aa#######.', '...################.', '..#################.', '..aaaaaaaaaaaaaaaaa.', '2222222222..........', '.########...........']) },
+      name: 'Cap', accent: 'Logo',
+      down: { clip: 10, over: M(4, ['......########......', '....##3#########....', '...##33###aa#####...', '..##33####aa######..', '..##3#############..', '.##################.', '.222222222222222222.', '..2222222222222222..']) },
+      up: { clip: 10, over: M(4, ['......########......', '....############....', '...##############...', '..##3#############..', '..################..', '.##################.', '.#####aaaaaaaa#####.', '..####........####..']) },
+      side: { clip: 10, over: M(4, ['........#######.....', '......##3#######....', '.....##33###aa###...', '....##3####aa#####..', '....##############..', '...###############..', '2222222222########..', '.22222222...........']) },
     },
-    beanie: { name: 'Beanie', accent: 'Cuff', ...same(M(1, ['........aaaa........', '.......acaaaa.......', '........AAAA........', '......########......', '....##3#########....', '...##33##########...', '..##33############..', '..################..', '.##################.', '.aaaaaaaaaaaaaaaaaa.', '.ababababababababab.', '.aaaaaaaaaaaaaaaaaa.'])) },
-    beret: { name: 'Beret', accent: 'Band', ...same(M(3, ['.........##.........', '.....##########.....', '...##3###########...', '.##33##############.', '###3###############.', '.222222222222222222.', '..aaaaaaaaaaaaaaaa..'])) },
-    sunhat: { name: 'Sun hat', accent: 'Ribbon', ...same(M(2, ['........########........', '.......##3#######.......', '.......#33#######.......', '.......aaaaaaaaaa.......', '....################....', '########################', '.2222222222222222222222.', '...##################...'], -2)) },
-    bow: { name: 'Bow', ...same(M(4, ['............##...##.', '...........##3#o#3##', '...........###2o2###', '............##...##.'])) },
+    beanie: {
+      name: 'Beanie', accent: 'Cuff',
+      down: { clip: 10, over: M(4, ['......########......', '....##3#########....', '...##33##########...', '..##33############..', '..#3##############..', '.aaaaaaaaaaaaaaaaaa.', '.ababababababababab.']) },
+      up: { clip: 10, over: M(4, ['......########......', '....############....', '...##############...', '..##3#############..', '..################..', '.aaaaaaaaaaaaaaaaaa.', '.ababababababababab.']) },
+      side: { clip: 10, over: M(4, ['.......########.....', '.....##3########....', '....##33#########...', '...##33##########...', '...#3#############..', '..aaaaaaaaaaaaaaaaa.', '..babababababababab.']) },
+    },
+    beret: {
+      name: 'Beret',
+      ...same(M(3, ['.........##.........', '.....##########.....', '..##3###########2#..', '.###3############22.', '.22222222222222222..']), 7),
+      side: { clip: 7, over: M(3, ['..........##........', '......##########....', '...##3###########2..', '..##3#############2.', '..22222222222222222.']) },
+    },
+    sunhat: { name: 'Sun hat', accent: 'Ribbon', ...same(M(2, ['........########........', '.......##3#######.......', '.......#33#######.......', '......#3#########.......', '.....aaaaaaaaaaaaa......', '########################', '.2222222222222222222222.', '...##################...'], -2), 8) },
+    bow: {
+      name: 'Bow',
+      down: { over: M(5, ['............##...##.', '...........##3#o#3##', '...........###2o2###', '............##...##.']) },
+      up: { over: M(5, ['.##...##............', '##3#o#3##...........', '###2o2###...........', '.##...##............']) },
+      side: { over: M(4, ['..........##...##...', '.........##3#o#3##..', '.........###2o2###..', '..........##...##...']) },
+    },
   };
 
   const GLASSES = {
@@ -554,13 +566,11 @@ input[type=text],select{min-height:44px;font-size:16px;padding:6px 10px;border-r
   function hairTone(c, r, rows, y0) {
     const y = y0 + r, w = rows[r].length;
     let first = 0; while (first < rows.length && !/[hHiJ]/.test(rows[first])) first++;
-    const depth = r - first;                       // rows below the top of the hair
-    const strand = (c * 3 + r * 5) % 7;            // diagonal clumps
-    const side = c / w;                            // 0 = left, 1 = right
-    if (depth <= 4 && side > 0.15 && side < 0.6 && strand < 3) return 'hi';
-    if (strand === 6 || (side > 0.82 && strand > 2)) return 'sh';
-    if (y >= 13 && strand > 3) return 'sh';
-    if (strand === 4 && y >= 12) return 'dk';
+    const depth = r - first, side = c / w;
+    if (depth >= 1 && depth <= 3 && side > 0.22 && side < 0.58 && (c + r) % 5 !== 0) return 'hi';
+    if (side > 0.8) return 'sh';
+    if (y >= 15 && c % 5 === 2) return 'sh';
+    if (y >= 21 && c % 5 === 3) return 'sh';
     return 'base';
   }
 
@@ -575,9 +585,9 @@ input[type=text],select{min-height:44px;font-size:16px;padding:6px 10px;border-r
     for (let i = 0; i < W * H; i++) if (edge[i]) { buf[i * 4] = Math.round(buf[i * 4] * 0.3); buf[i * 4 + 1] = Math.round(buf[i * 4 + 1] * 0.28); buf[i * 4 + 2] = Math.round(buf[i * 4 + 2] * 0.32); }
   }
 
-  function drawMask(buf, mask, pal, auto = true) {
+  function drawMask(buf, mask, pal, auto = true, minY = -1) {
     if (!mask) return;
-    if (Array.isArray(mask)) return mask.forEach(m => drawMask(buf, m, pal, auto));
+    if (Array.isArray(mask)) return mask.forEach(m => drawMask(buf, m, pal, auto, minY));
     const rows = mask.rows, x0 = OX + (mask.x || 0);
     const at = (c, r) => (rows[r] || '')[c];
     for (let r = 0; r < rows.length; r++) for (let c = 0; c < rows[r].length; c++) {
@@ -593,7 +603,7 @@ input[type=text],select{min-height:44px;font-size:16px;padding:6px 10px;border-r
       } else if (ch === 'e') col = pal.eye.base;
       else if (ch === 'r') col = pal.blush;
       else col = FIXED[ch];
-      put(buf, x0 + c, mask.y + r, col);
+      if (mask.y + r >= minY) put(buf, x0 + c, mask.y + r, col);
     }
   }
 
@@ -662,9 +672,10 @@ input[type=text],select{min-height:44px;font-size:16px;padding:6px 10px;border-r
     const L = item => item && item[view];
     const b = view === 'side' ? new Uint8ClampedArray(W * H * 4) : buf; // side view drawn facing left
     const hairPal = P(s.hairColor, s.hairTie);
-    const draw = (m, pal, auto) => m && drawMask(b, m, pal, auto !== false);
+    const draw = (m, pal, auto, minY) => m && drawMask(b, m, pal, auto !== false, minY);
+    const clip = (L(hat) && L(hat).clip) || -1;
 
-    draw(L(hair) && L(hair).under, hairPal);
+    draw(L(hair) && L(hair).under, hairPal, true, clip);
     draw(L(bag) && L(bag).under, P(s.bagAccent, s.bagColor));
     draw(L(top) && L(top).under, P(s.topColor, s.topAccent));
     drawBody(b, tpl, regionPal, foot);
@@ -673,7 +684,7 @@ input[type=text],select{min-height:44px;font-size:16px;padding:6px 10px;border-r
     draw(L(top) && L(top).over, P(s.topColor, s.topAccent), L(top) && L(top).overAuto);
     draw(L(bag) && L(bag).over, P(s.bagAccent, s.bagColor), L(bag) && L(bag).overAuto);
     draw(L(scarf) && L(scarf).over, P(s.scarfColor));
-    draw(L(hair) && L(hair).over, hairPal);
+    draw(L(hair) && L(hair).over, hairPal, true, clip);
     // hair casts a soft shadow onto the face just under the bangs
     if (view !== 'up') {
       const sk = skin.base, isSkin = i => b[i + 3] && b[i] === sk[0] && b[i + 1] === sk[1] && b[i + 2] === sk[2];
@@ -681,7 +692,7 @@ input[type=text],select{min-height:44px;font-size:16px;padding:6px 10px;border-r
       for (const m of hairMasks) for (let r = 0; r < m.rows.length; r++) for (let c = 0; c < m.rows[r].length; c++) {
         if (EMPTY(m.rows[r][c]) || !EMPTY((m.rows[r + 1] || '')[c])) continue;
         const x = OX + (m.x || 0) + c, y = m.y + r + 1;
-        if (x >= 0 && x < W && y < H && isSkin((y * W + x) * 4)) put(b, x, y, skin.sh);
+        if (y > clip && x >= 0 && x < W && y < H && isSkin((y * W + x) * 4)) put(b, x, y, skin.sh);
       }
     }
     if (view !== 'up') {
