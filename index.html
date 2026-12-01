@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel Character Creator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a toy you pick up — playful, tactile, handheld-console warmth.
+   IDEA: an open dual-screen handheld: the top screen is a route you walk on, the bottom screen is the touch menu.
+   PICTURE: the live sprite standing on a pixel route, big, turning and walking with the D-pad.
+   COLOUR and TYPE: shell red #d6403a, screen-bezel charcoal, menu mint stripes, selection gold; Pixelify Sans.
+   LAYOUT: screen + export left, touch-menu right; stacks screen, menu, export under 860px. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f1ece4,#141317);--shell:light-dark(#d6403a,#7d2420);--shell2:light-dark(#b8302b,#5e1a17);
+ --bezel:light-dark(#2a2a33,#0c0c10);--ink:light-dark(#22212a,#f2eff4);--muted:light-dark(#5d5a66,#b2adb8);
+ --panel:light-dark(#ffffff,#24232b);--line:light-dark(#3d4a66,#8b98bb);--s1:light-dark(#d4f1ea,#1c3531);--s2:light-dark(#c4ebe2,#18302c);
+ --gold:light-dark(#ffd75e,#e6b93a);--goldink:#2a2210;--focus:#2f7cf6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Pixelify Sans",ui-rounded,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(14px,3vw,32px) max(4vw,14px) 48px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;margin-bottom:18px}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--muted);max-width:56ch}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;box-shadow:0 3px 0 var(--line)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.btn.primary{background:var(--shell);color:#fff;border-color:var(--shell2);box-shadow:0 3px 0 var(--shell2)}
+.btn:disabled{opacity:.45;cursor:default}
+.ds{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:22px;align-items:start}
+.shell{background:var(--shell);border-radius:26px;padding:16px;box-shadow:inset 0 -6px 0 var(--shell2),0 10px 24px rgb(0 0 0/.18)}
+.left{position:sticky;top:12px;display:grid;gap:16px}
+.bezel{background:var(--bezel);border-radius:14px;padding:12px;position:relative}
+.screen{position:relative;aspect-ratio:4/3;background:#88c070;border-radius:4px;overflow:hidden}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.hud{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap}
+.pad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:2px}
+.pad button{border:0;background:#2b2b33;color:#ddd;border-radius:6px;cursor:pointer;font-size:18px;display:grid;place-items:center}
+.pad button[aria-pressed=true]{background:#4a4a58;color:var(--gold)}
+.pad .c{background:#22222a;border-radius:50%}
+.hudr{display:grid;gap:8px;justify-items:end}
+.pill{display:inline-flex;gap:4px;background:rgb(0 0 0/.22);padding:4px;border-radius:999px}
+.pill button{min-height:36px;padding:4px 14px;border-radius:999px;border:0;background:transparent;color:#fff;cursor:pointer;font-weight:600}
+.pill button[aria-pressed=true]{background:#fff;color:#222}
+.frames{display:flex;gap:6px;align-items:end}
+.frames canvas{width:64px;height:64px;image-rendering:pixelated;background:rgb(255 255 255/.16);border-radius:6px}
+.frames .one{width:32px;height:32px}
+.cap{font-size:13px;color:#ffe3e0}
+.card{background:var(--panel);border:3px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font-size:22px;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+input[type=text],select{min-height:44px;font-size:16px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--panel)}
+.menu{background:repeating-linear-gradient(135deg,var(--s1) 0 14px,var(--s2) 14px 28px);border-radius:14px;padding:14px;border:3px solid var(--bezel)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.tabs button{flex:1 0 auto;min-height:46px;padding:6px 16px;border-radius:12px 12px 4px 4px;border:3px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700;font-size:17px}
+.tabs button[aria-selected=true]{background:var(--gold);color:var(--goldink);border-color:var(--goldink)}
+.pane{display:grid;gap:12px;margin-top:10px}
+.grp{background:var(--panel);border:3px solid var(--line);border-radius:14px;padding:12px 14px}
+.grp h3{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;gap:8px}
+.grp h3 small{font-weight:400;color:var(--muted);font-size:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
+.opt{display:grid;justify-items:center;gap:2px;padding:6px 4px 8px;border-radius:12px;border:2px solid transparent;background:light-dark(#f3f5f8,#2d2c35);cursor:pointer;font-size:14px}
+.opt canvas{height:64px;width:auto;image-rendering:pixelated}
+.opt[aria-pressed=true]{background:var(--gold);color:var(--goldink);border-color:var(--goldink)}
+.sw{display:flex;flex-wrap:wrap;gap:6px}
+.sw button,.sw label{width:34px;height:34px;border-radius:9px;border:2px solid rgb(0 0 0/.25);cursor:pointer;padding:0;position:relative}
+.sw button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.sw label{display:grid;place-items:center;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);overflow:hidden}
+.sw label span{background:var(--panel);border-radius:5px;font-size:13px;padding:0 4px}
+.sw input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.sub{margin-top:10px}
+.sub .lab{font-size:14px;color:var(--muted);margin-bottom:4px}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;background:none;border:0;padding:0;font-size:16px}
+.tog i{width:46px;height:26px;border-radius:99px;background:light-dark(#c9ccd6,#4a4956);position:relative}
+.tog i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.tog[aria-pressed=true] i{background:#3aa06a}.tog[aria-pressed=true] i::after{left:23px}
+.code{display:flex;gap:8px;margin-top:10px}.code input{flex:1}
+.note{font-size:14px;color:var(--muted);margin:8px 0 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--bezel);color:#fff;padding:10px 18px;border-radius:12px;transition:transform .25s;z-index:9}
+#toast.on{transform:translateX(-50%)}
+@media(max-width:860px){.ds{grid-template-columns:minmax(0,1fr)}.left{display:contents}.shell{order:1}.menu{order:2}.exp{order:3}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Pixel Character Creator</h1>
+    <p>Build a DS-era overworld sprite, walk it around, and export the full 4-direction sheet.</p>
+  </div>
+  <div class="acts">
+    <button class="btn primary" id="rand">Randomize</button>
+    <button class="btn" id="undo" aria-label="Undo">Undo</button>
+    <button class="btn" id="redo" aria-label="Redo">Redo</button>
+    <button class="btn" id="reset">Reset</button>
+  </div>
+</header>
+
+<div class="ds">
+  <div class="left">
+    <section class="shell" aria-label="Preview">
+      <div class="bezel"><div class="screen"><canvas id="scene" width="128" height="96" aria-label="Your character on a route"></canvas></div></div>
+      <div class="hud">
+        <div class="pad" role="group" aria-label="Facing direction">
+          <span></span><button data-dir="up" aria-label="Face up">▲</button><span></span>
+          <button data-dir="left" aria-label="Face left">◀</button><button class="c" id="walk" aria-label="Walk" aria-pressed="true">●</button><button data-dir="right" aria-label="Face right">▶</button>
+          <span></span><button data-dir="down" aria-label="Face down">▼</button><span></span>
+        </div>
+        <div class="hudr">
+          <div class="pill" role="group" aria-label="Scene">
+            <button data-bg="route" aria-pressed="true">Route</button><button data-bg="plain">Plain</button><button data-bg="clear">Clear</button>
+          </div>
+          <div class="frames"><canvas id="f0" width="32" height="32"></canvas><canvas id="f1" width="32" height="32"></canvas><canvas id="f2" width="32" height="32"></canvas><canvas id="f3" width="32" height="32"></canvas><canvas id="one" class="one" width="32" height="32" title="Actual size"></canvas></div>
+          <span class="cap">Walk frames · actual size</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card exp" aria-labelledby="exh">
+      <h2 id="exh">Export</h2>
+      <div class="row">
+        <label class="f">Name<input type="text" id="name" value="trainer" maxlength="40" autocomplete="off"></label>
+        <label class="f">Scale<select id="scale"><option value="1">1× (32 px)</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option></select></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" id="exSheet">Sprite sheet PNG</button>
+        <button class="btn" id="exFrame">Current frame PNG</button>
+      </div>
+      <p class="note">The sheet is 4×4 frames: rows face down, left, right, up; columns are stand, step, stand, step. Transparent background.</p>
+      <div class="code"><input type="text" id="code" aria-label="Character code" spellcheck="false"><button class="btn" id="copy">Copy code</button><button class="btn" id="load">Load</button></div>
+    </section>
+  </div>
+
+  <section class="menu" aria-label="Customize">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="panes"></div>
+  </section>
+</div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>/* Pixel Character Creator — sprite engine
+ * Gen 4 (DS) style overworld sprites: 32x32 frames, 4 directions x 4 walk frames.
+ *
+ * The body is a region template ("REGIONS|TONES" rows): each pixel names a body region
+ * (head, torso, sleeve, leg, shoe...) and a tone (1 base, 2 shadow, 3 light, o outline).
+ * Clothing recolours regions; hair, hats and accessories are overlay masks per view.
+ *
+ * Overlay mask legend (rows are 20 px wide, placed at canvas column 6):
+ *   . empty   # 2 3 o  main base/shadow/light/outline   a b c A  accent
+ *   k K j O  skin      h H i I  hair      x ink   e eye   r blush   q l  dark lens / shine
+ * Main/accent/skin/hair pixels that touch an empty pixel become that colour's outline.
+ */
+(function (root) {
+  'use strict';
+  const W = 32, H = 32, OX = 6, MW = 20;
+  const VIEWS = ['down', 'left', 'right', 'up'];
+
+  /* ---------- colour ---------- */
+  function hexToRgb(h) {
+    h = String(h || '').replace('#', '');
+    if (h.length === 3) h = h.split('').map(c => c + c).join('');
+    const n = parseInt(h, 16) || 0;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgbToHsl([r, g, b]) {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    let h = 0, s = 0; const l = (mx + mn) / 2;
+    if (mx !== mn) {
+      const d = mx - mn;
+      s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h *= 60;
+    }
+    return [h, s, l];
+  }
+  function hslToRgb([h, s, l]) {
+    h = ((h % 360) + 360) % 360;
+    const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+    const t = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return t.map(v => Math.round((v + m) * 255));
+  }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const toward = (h, t, amt) => h + clamp(((t - h + 540) % 360) - 180, -amt, amt);
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+
+  // base / shadow / light / outline with hue shifting, like hand-made sprite palettes
+  const rampCache = new Map();
+  function ramp(hex, kind) {
+    const key = hex + (kind || '');
+    if (rampCache.has(key)) return rampCache.get(key);
+    const base = hexToRgb(hex);
+    const [h, s, l] = rgbToHsl(base);
+    const grey = s < 0.08, skin = kind === 'skin';
+    const sh = hslToRgb([grey ? h : toward(h, skin ? 0 : 250, skin ? 8 : 16), grey ? s : clamp(s * 1.05 + 0.04, 0, 1), clamp(l - (l > 0.8 ? 0.17 : 0.14), 0.04, 1)]);
+    const hi = hslToRgb([grey ? h : toward(h, 55, 10), grey ? s : s * 0.92, clamp(l + (l < 0.25 ? 0.16 : 0.1), 0, 0.97)]);
+    const ol = hslToRgb([skin ? toward(h, 5, 20) : grey ? 240 : toward(h, 250, 22), grey ? 0.12 : clamp(s * 0.85 + 0.1, 0, 0.75), clamp(l * 0.34, 0.07, 0.28)]);
+    const r = { base, sh, hi, ol };
+    rampCache.set(key, r);
+    return r;
+  }
+
+  /* ---------- body templates ---------- */
+  // Regions: S head/skin  T torso  C torso centre  U upper arm  F forearm  P hand
+  //          W waist  L thigh  N shin  B shoe  X shoe sole
+  const HEAD_ROWS = [
+    '......SSSSSSSS......|......oooooooo......',
+    '....SSSSSSSSSSSS....|....oo11111111oo....',
+    '...SSSSSSSSSSSSSS...|...o111111111111o...',
+    '...SSSSSSSSSSSSSS...|...o111111111111o...',
+    '...SSSSSSSSSSSSSS...|...o111111111111o...',
+    '...SSSSSSSSSSSSSS...|...o111111111111o...',
+    '...SSSSSSSSSSSSSS...|...o111111111111o...',
+    '...SSSSSSSSSSSSSS...|...o211111111112o...',
+    '....SSSSSSSSSSSS....|....o2111111112o....',
+    '.....SSSSSSSSSS.....|.....oo222222oo.....',
+    '.......SSSSSS.......|.......oooooo.......',
+  ]; // rows 8-18
+  const FRONT_BODY = [
+    '.....TTTTTTTTTT.....|.....oooooooooo.....',
+    '....UUTTCCCCTTUU....|....o1o311111o1o....',
+    '....UUTTCCCCTTUU....|....o1o111111o1o....',
+    '....FFTTCCCCTTFF....|....o2o222222o2o....',
+    '....PPWWWWWWWWPP....|....o1o111111o1o....',
+    '.....PLLLLLLLLP.....|.....oo111111oo.....',
+    '......LLLLLLLL......|......o11oo11o......',
+    '......NNNNNNNN......|......o22oo22o......',
+    '.....BBBBBBBBBB.....|.....o131oo131o.....',
+    '.....XXXXXXXXXX.....|.....o111oo111o.....',
+    '.....XXXXXXXXXX.....|.....oooooooooo.....',
+  ]; // rows 19-29
+  const SIDE_UPPER = [
+    '......TTTTTTTT......|......oooooooo......',
+    '......TTUUUTTT......|......o131o22o......',
+    '......TTUUUTTT......|......o111o22o......',
+    '......TTFFFTTT......|......o211o22o......',
+    '......WWPPPWWW......|......o111o11o......',
+    '......LLPPPLLL......|......o1ooo11o......',
+  ]; // rows 19-24
+  const SIDE_STAND = [
+    '.......LLLLLL.......|.......o1111o.......',
+    '.......NNNNNN.......|.......o2222o.......',
+    '......BBBBBBB.......|......o13111o.......',
+    '......XXXXXXX.......|......o11111o.......',
+    '......XXXXXXX.......|......ooooooo.......',
+  ]; // rows 25-29
+  const SIDE_STRIDE = [
+    '.....LLLL..LLLL.....|.....o11o..o11o.....',
+    '....NNNN....NNNN....|....o22o....o22o....',
+    '...BBBBB....BBBB....|...o131o....o13o....',
+    '...XXXXX....XXXX....|...o111o....o11o....',
+    '...XXXXX....XXXX....|...ooooo....oooo....',
+  ];
+  const T = (y, rows) => ({ y, rows });
+  const BODY = {
+    down: T(8, [...HEAD_ROWS, ...FRONT_BODY]),
+    up: T(8, [...HEAD_ROWS, ...FRONT_BODY.map(r => r.replace(/C/g, 'T').replace('o311111o', 'o111111o'))]),
+    side: T(8, [...HEAD_ROWS, ...SIDE_UPPER, ...SIDE_STAND]),
+    sideStride: T(8, [...HEAD_ROWS, ...SIDE_UPPER, ...SIDE_STRIDE]),
+  };
+
+  /* ---------- overlay masks ---------- */
+  const M = (y, ...rows) => ({ y, rows });
+  const CROWN = [
+    '......hhhhhhhh......',
+    '....hhhhiihhhhhh....',
+    '...hhhiihhhhhhhhh...',
+    '..hhhiihhhhhhhhhhh..',
+    '..hhhhhhhhhhhhhhhh..',
+    '..hhhhhhhhhhhhhhhh..',
+  ]; // rows 7-12
+  const SIDE_CROWN = [
+    '.......hhhhhhhh.....',
+    '.....hhhhhiihhhh....',
+    '...hhhhhiihhhhhhh...',
+    '..hhhhhiihhhhhhhhh..',
+    '..hhhhhhhhhhhhhhhhh.',
+    '..hhHhhHhhhhhhhhhhh.',
+  ]; // rows 7-12
+  const FRINGE = [
+    '..hhHhhHhhhhHhhHhh..',
+    '..hhh..h....h..hhh..',
+  ]; // rows 13-14
+  const BACK_SHORT = [
+    '..hhhhhhhhhhhhhhhh..',
+    '..hhhhhhhhhhhhhhhh..',
+    '..hHhhhhhhhhhhhhHh..',
+    '...hHHhhhhhhhhHHh...',
+    '....hHHHhHHhHHHh....',
+  ]; // rows 13-17
+  const SIDE_SHORT = [
+    '..hh..h..hhhhhhhhh..',
+    '.........hhhhhhhhh..',
+    '.........h..hhhhhh..',
+    '.........h..hhhhh...',
+    '............hhhh....',
+  ]; // rows 13-17
+  const SPIKES = [
+    '.........h..........',
+    '....h...hh...h......',
+    '....hh.hhhh.hhh.h...',
+  ]; // rows 4-6
+  const SIDE_SPIKES = [
+    '..............hh....',
+    '..........hhh.hhh...',
+    '......hhhhhhhhhhhhh.',
+  ]; // rows 4-6
+  const BUN = [
+    '.......hhhhhh.......',
+    '......hhiihhhh......',
+    '......hiihhhHh......',
+    '.......IIIIII.......',
+  ]; // rows 3-6
+  const SIDE_BUN = [
+    '..........hhhhh.....',
+    '.........hhiihhh....',
+    '.........hiihhHh....',
+    '..........IIIII.....',
+  ];
+  const TAIL_SIDE = n => Array(n).fill('hhh..............hhh');
+
+  const HAIR = {
+    none: { name: 'Bald' },
+    short: {
+      name: 'Short',
+      down: { over: M(7, ...CROWN, ...FRINGE, '..hh............hh..', '..h..............h..') },
+      up: { over: M(7, ...CROWN, ...BACK_SHORT) },
+      side: { over: M(7, ...SIDE_CROWN, ...SIDE_SHORT) },
+    },
+    spiky: {
+      name: 'Spiky',
+      down: { over: M(4, ...SPIKES, '...hhhhhhhhhhhhhhh..', '..hhhhhiihhhhhhhhhh.', '.hhhhhiihhhhhhhhhhh.', '.hhhhiihhhhhhhhhhhh.', '..hhhhhhhhhhhhhhhh..', '.hhhhhhhhhhhhhhhhhh.', ...FRINGE, '..hh............hh..', '..h..............h..') },
+      up: { over: M(4, ...SPIKES, '...hhhhhhhhhhhhhhh..', '..hhhhhhhhhhhhhhhhh.', '.hhhhhhhhhhhhhhhhhh.', '.hhhhhhhhhhhhhhhhhh.', '..hhhhhhhhhhhhhhhh..', '.hhhhhhhhhhhhhhhhhh.', ...BACK_SHORT) },
+      side: { over: M(4, ...SIDE_SPIKES, '.......hhhhhhhhhhhhh', '.....hhhhhiihhhhhhh.', '...hhhhhiihhhhhhhhhh', '..hhhhhiihhhhhhhhhh.', '..hhhhhhhhhhhhhhhhhh', '..hhhhhhhhhhhhhhhhh.', ...SIDE_SHORT) },
+    },
+    buzz: {
+      name: 'Buzz',
+      down: { over: M(8, '......hhhhhhhh......', '....hhhhiihhhhhh....', '...hhhiihhhhhhhhh...', '...hhhhhhhhhhhhhh...', '...hHhhhhhhhhhhHh...', '...h............h...') },
+      up: { over: M(8, '......hhhhhhhh......', '....hhhhhhhhhhhh....', '...hhhhhhhhhhhhhh...', '...hhhhhhhhhhhhhh...', '...hhhhhhhhhhhhhh...', '...hhhhhhhhhhhhhh...', '...hhhhhhhhhhhhhh...', '...hHhhhhhhhhhhHh...', '....HHHhhhhhhHHH....') },
+      side: { over: M(8, '......hhhhhhhh......', '....hhhhhiihhhh.....', '...hhhhiihhhhhhh....', '...hhhhhhhhhhhhhh...', '...hhhhhhhhhhhhhh...', '...h....hhhhhhhhh...', '.........h..hhhhh...', '............hhhh....') },
+    },
+    bob: {
+      name: 'Bob',
+      down: { over: M(7, ...CROWN, ...FRINGE, '..hhh..........hhh..', '..hhh..........hhh..', '..hHh..........hHh..', '..HH............HH..') },
+      up: { over: M(7, ...CROWN, '..hhhhhhhhhhhhhhhh..', '..hhhhhhhhhhhhhhhh..', '..hhhhhhhhhhhhhhhh..', '..hhhhhhhhhhhhhhhh..', '..hhHhhhhhhhhhhHhh..', '..HHHHHHHHHHHHHHHH..') },
+      side: { over: M(7, ...SIDE_CROWN, '..hh..h..hhhhhhhhhh.', '.........hhhhhhhhhh.', '.........hhhhhhhhhh.', '.........hhhhhhhhhh.', '.........hHhhhhhHhh.', '.........HHHHHHHHH..') },
+    },
+    long: {
+      name: 'Long',
+      down: { over: M(7, ...CROWN, ...FRINGE, ...Array(7).fill('..hhh..........hhh..'), '..hHh..........hHh..', '..H.H..........H.H..') },
+      up: { over: M(7, ...CROWN, ...Array(9).fill('..hhhhhhhhhhhhhhhh..'), '..hHhhhHhhhhHhhhHh..', '..H.HH.HH..HH.HH.H..') },
+      side: { over: M(7, ...SIDE_CROWN, '..hh..h..hhhhhhhhhh.', '.........hhhhhhhhhh.', '.........hhhhhhhhhh.', '.........hhhhhhhhhh.', '..........hhhhhhhhh.', ...Array(4).fill('...........hhhhhhhh.'), '...........hhHhhhHh.', '...........H.HH.H.H.') },
+    },
+    ponytail: {
+      name: 'Ponytail',
+      down: {
+        under: M(10, '................hhh.', ...Array(7).fill('................hhhh'), '................hhH.', '.................HH.'),
+        over: M(7, ...CROWN, ...FRINGE, '..hh............hh..', '..h..............h..'),
+      },
+      up: { over: M(7, ...CROWN, '..hhhhhhhhhhhhhhhh..', '..hhhhhhhhhhhhhhhh..', '..hHhhhhhhhhhhhhHh..', '...hHHhhhhhhhhHHh...', '....hHHhhaahhHHh....', '........hhhh........', '........hhhh........', '........hihh........', '........hHHh........', '.........HH.........', '.........H..........') },
+      side: { over: M(7, '.......hhhhhhhh.....', '.....hhhhhiihhhh....', '...hhhhhiihhhhhhaa..', '..hhhhhiihhhhhhhhhhh', '..hhhhhhhhhhhhhhhhhh', '..hhhhhhhhhhhhhhhhhh', '..hh..h..hhhhhhhhhhh', '.........hhhhhhh.hhh', '........hh..hhhh.hhh', '.........h..hhhh.hhH', '............hhhh..HH', '..................H.') },
+    },
+    twintails: {
+      name: 'Twin tails',
+      down: { over: M(7, ...CROWN.slice(0, 3), '.ahhhiihhhhhhhhhhha.', 'hahhhhhhhhhhhhhhhhah', 'hhhhhhhhhhhhhhhhhhhh', 'hhhhHhhHhhhhHhhHhhhh', 'hhhhh..h....h..hhhhh', 'hhhh............hhhh', ...TAIL_SIDE(5), 'hHH..............HHh', '.H................H.') },
+      up: { over: M(7, ...CROWN.slice(0, 3), '.ahhhhhhhhhhhhhhhha.', 'hahhhhhhhhhhhhhhhhah', 'hhhhhhhhhhhhhhhhhhhh', 'hhhhhhhhhhhhhhhhhhhh', 'hhhhhhhhhhhhhhhhhhhh', 'hhhhHhhhhhhhhhhHhhhh', 'hhh.hHHhhhhhhHHh.hhh', 'hhh..hHHHHHHHHh..hhh', ...TAIL_SIDE(3), 'hHH..............HHh', '.H................H.') },
+      side: { over: M(7, '.......hhhhhhhh.....', '.....hhhhhiihhhh....', '...hhhhhiihhhhhhh...', '..hhhhhiihhhhhhhhha.', '..hhhhhhhhhhhhhhhhhh', '..hhhhhhhhhhhhhhhhhh', '..hh..h..hhhhhhhhhhh', '.........hhhhhhh.hhh', '........hh..hhhh.hhh', '.........h..hhhh.hhh', '............hhhh.hhh', ...Array(3).fill('.................hhh'), '.................HHh', '..................H.') },
+    },
+    bun: {
+      name: 'Bun',
+      down: { over: M(3, ...BUN, ...CROWN, ...FRINGE, '..hh............hh..', '..h..............h..') },
+      up: { over: M(3, ...BUN, ...CROWN, ...BACK_SHORT) },
+      side: { over: M(3, ...SIDE_BUN, ...SIDE_CROWN, ...SIDE_SHORT) },
+    },
+  };
+
+  const EYES = {
+    down: { male: M(14, '......x......x......', '......e......e......'), female: M(13, '.....x........x.....', '......x......x......', '......e......e......') },
+    side: { male: M(14, '.....x..............', '.....e..............'), female: M(13, '....x...............', '.....x..............', '.....e..............') },
+  };
+  const BLUSH = { down: M(16, '.....r........r.....'), side: M(16, '......r.............') };
+
+  // ---- clothing. region map: which colour each body region takes
+  const TOPS = {
+    tee: { name: 'T-shirt', map: { T: 'main', C: 'main', U: 'main', F: 'skin' } },
+    longsleeve: { name: 'Long sleeve', map: { T: 'main', C: 'main', U: 'main', F: 'main' } },
+    tank: { name: 'Tank top', map: { T: 'main', C: 'main', U: 'skin', F: 'skin' } },
+    jacket: { name: 'Jacket', accent: 'Inner shirt', map: { T: 'main', C: 'accent', U: 'main', F: 'main' } },
+    hoodie: {
+      name: 'Hoodie', accent: 'Strings', map: { T: 'main', C: 'main', U: 'main', F: 'main' },
+      down: { under: M(17, '.....##########.....', '....############....'), over: M(20, '........a..a........', '........a..a........'), overAuto: false },
+      up: { over: M(17, '.....##########.....', '....############....', '....##3#######2#....', '.....##########.....', '......########......', '........####........') },
+      side: { over: M(17, '...........#####....', '..........######....', '..........#3####....', '...........####.....', '............##......') },
+    },
+    dress: { name: 'Dress', accent: 'Sash', dress: true, map: { T: 'main', C: 'main', U: 'main', F: 'skin', W: 'accent', L: 'main', N: 'skin' } },
+  };
+  const SKIRT = M(23, '......########......', '.....##########.....', '....#2##2##2##2#....');
+  const BOTTOMS = {
+    pants: { name: 'Pants', map: { W: 'main', L: 'main', N: 'main' } },
+    shorts: { name: 'Shorts', map: { W: 'main', L: 'main', N: 'skin' } },
+    skirt: { name: 'Skirt', skirt: true, map: { W: 'main', L: 'skin', N: 'skin' } },
+  };
+  const SHOES = {
+    sneakers: { name: 'Sneakers', accent: 'Soles', map: { B: 'main', X: 'accent' } },
+    boots: { name: 'Boots', map: { N: 'main', B: 'main', X: 'main' } },
+    slipons: { name: 'Slip-ons', map: { B: 'main', X: 'main' } },
+  };
+
+  const SUNHAT = M(3, '......########......', '.....##3#######.....', '.....#33#######.....', '.....aaaaaaaaaa.....', '####################', '.222222222222222222.', '..################..');
+  const BERET = M(4, '.........##.........', '.....##########.....', '...##3###########...', '.##33##############.', '.###3##############.', '..2222222222222222..', '...aaaaaaaaaaaaaa...');
+  const BEANIE = M(2, '........aaaa........', '.......acaaaa.......', '........AAAA........', '......########......', '....##3#########....', '...##33##########...', '..##33############..', '..################..', '.aaaaaaaaaaaaaaaaaa.', '.ababababababababab.', '.aaaaaaaaaaaaaaaaaa.');
+  const BOW = M(5, '...........##...##..', '..........##3#o#3##.', '..........###2o2###.', '...........##...##..');
+  const HATS = {
+    none: { name: 'None' },
+    cap: {
+      name: 'Cap', accent: 'Band',
+      down: { over: M(5, '......########......', '....##3#########....', '...##33###aa#####...', '..###3####aa######..', '..################..', '.aaaaaaaaaaaaaaaaaa.', '..2222222222222222..', '...##############...') },
+      up: { over: M(5, '......########......', '....############....', '...##############...', '..####3###########..', '..################..', '.aaaaaaaaaaaaaaaaaa.', '..######....######..') },
+      side: { over: M(5, '.......########.....', '.....##3#########...', '....##33##aa######..', '...###3###aa#######.', '...################.', '..aaaaaaaaaaaaaaaaa.', '.222222222..........', '..#######...........') },
+    },
+    beanie: { name: 'Beanie', accent: 'Cuff', down: { over: BEANIE }, up: { over: BEANIE }, side: { over: BEANIE } },
+    beret: { name: 'Beret', accent: 'Band', down: { over: BERET }, up: { over: BERET }, side: { over: BERET } },
+    sunhat: { name: 'Sun hat', accent: 'Ribbon', down: { over: SUNHAT }, up: { over: SUNHAT }, side: { over: SUNHAT } },
+    bow: { name: 'Bow', down: { over: BOW }, up: { over: BOW }, side: { over: BOW } },
+  };
+
+  const GLASSES = {
+    none: { name: 'None' },
+    round: {
+      name: 'Round',
+      down: { over: M(13, '.....####..####.....', '.....#..####..#.....', '.....#..#..#..#.....', '.....####..####.....'), overAuto: false },
+      side: { over: M(13, '....####............', '....#..####.........', '....#..#............', '....####............'), overAuto: false },
+    },
+    shades: {
+      name: 'Shades',
+      down: { over: M(13, '.....####..####.....', '.....#lq####lq#.....', '.....#qq#..#qq#.....', '......##....##......'), overAuto: false },
+      side: { over: M(13, '....####............', '....#lq####.........', '....#qq#............', '.....##.............'), overAuto: false },
+    },
+  };
+
+  const BAGS = {
+    none: { name: 'None' },
+    backpack: {
+      name: 'Backpack', accent: 'Straps',
+      down: { under: M(19, '..aaaaaaaaaaaaaaaa..', '..aaaaaaaaaaaaaaaa..', '..aaaaaaaaaaaaaaaa..', '..aaaaaaaaaaaaaaaa..', '..bbbbbbbbbbbbbbbb..', '..bbbbbbbbbbbbbbbb..'), over: M(19, '.......2....2.......', '.......2....2.......', '.......2....2.......', '.......2....2.......'), overAuto: false },
+      up: { over: M(19, '.....aaaaaaaaaa.....', '.....acaaaaaaaa.....', '.....aaaaaaaaaa.....', '.....AAAAAAAAAA.....', '.....aaaacaaaaa.....', '.....bbbbbbbbbb.....') },
+      side: { over: M(19, '.......2....aaaa....', '.......2...aaaaaa...', '.......2...acaaaa...', '...........aaaaaa...', '...........bbbbbb...', '............bbbb....') },
+    },
+    satchel: {
+      name: 'Satchel', accent: 'Flap',
+      down: { over: M(19, '......oo............', '........oo..........', '..........oo........', '............o###....', '............#aa##...', '............#3###...', '............#####...') },
+      up: { over: M(19, '............oo......', '..........oo........', '........oo..........', '....###o............', '...#####............', '...#####............', '...#####............') },
+      side: { over: M(19, '..........o.........', '.........o..........', '........o...........', '....####o...........', '....#aa##...........', '....#3###...........', '....#####...........') },
+    },
+  };
+
+  const SCARVES = {
+    none: { name: 'None' },
+    scarf: {
+      name: 'Scarf',
+      down: { over: M(18, '.....##########.....', '....##3#########....', '......##............', '......#2............', '......##............') },
+      up: { over: M(18, '.....##########.....', '....############....') },
+      side: { over: M(18, '......########......', '.....##3######......', '.............##.....', '.............#2.....', '.............##.....') },
+    },
+  };
+
+  /* ---------- drawing ---------- */
+  const GROUPS = {
+    '#': ['main', 'base'], '2': ['main', 'sh'], '3': ['main', 'hi'], 'o': ['main', 'ol'],
+    'a': ['accent', 'base'], 'b': ['accent', 'sh'], 'c': ['accent', 'hi'], 'A': ['accent', 'ol'],
+    'k': ['skin', 'base'], 'K': ['skin', 'sh'], 'j': ['skin', 'hi'], 'O': ['skin', 'ol'],
+    'h': ['hair', 'base'], 'H': ['hair', 'sh'], 'i': ['hair', 'hi'], 'I': ['hair', 'ol'],
+  };
+  const FIXED = { x: [28, 26, 40], w: [248, 248, 248], q: [40, 44, 64], l: [150, 170, 210] };
+  const TONE = { '1': 'base', '2': 'sh', '3': 'hi', 'o': 'ol' };
+  const EMPTY = c => c === '.' || c === undefined;
+
+  function put(buf, x, y, col) {
+    if (!col || x < 0 || x >= W || y < 0 || y >= H) return;
+    const i = (y * W + x) * 4;
+    buf[i] = col[0]; buf[i + 1] = col[1]; buf[i + 2] = col[2]; buf[i + 3] = 255;
+  }
+
+  // overlay mask
+  function drawMask(buf, mask, pal, auto = true) {
+    if (!mask) return;
+    const rows = mask.rows;
+    const at = (c, r) => (rows[r] || '')[c];
+    for (let r = 0; r < rows.length; r++) for (let c = 0; c < MW; c++) {
+      const ch = rows[r][c];
+      if (EMPTY(ch)) continue;
+      let col;
+      if (GROUPS[ch]) {
+        const [g, tone] = GROUPS[ch];
+        let t = tone;
+        if (auto && t !== 'ol' && (EMPTY(at(c - 1, r)) || EMPTY(at(c + 1, r)) || EMPTY(at(c, r - 1)) || EMPTY(at(c, r + 1)))) t = 'ol';
+        col = pal[g][t];
+      } else if (ch === 'e') col = pal.eye.base;
+      else if (ch === 'r') col = pal.blush;
+      else col = FIXED[ch];
+      put(buf, OX + c, mask.y + r, col);
+    }
+  }
+
+  // body template: regions -> ramps; footShift = [leftDy, rightDy] applied from row 25 down
+  function drawBody(buf, tpl, regionPal, footShift) {
+    for (let r = 0; r < tpl.rows.length; r++) {
+      const [R, Tn] = tpl.rows[r].split('|');
+      for (let c = 0; c < MW; c++) {
+        const reg = R[c];
+        if (EMPTY(reg)) continue;
+        const rp = regionPal[reg];
+        if (!rp) continue;
+        const y = tpl.y + r;
+        const dy = footShift && y >= 25 ? (c < 10 ? footShift[0] : footShift[1]) : 0;
+        put(buf, OX + c, y + dy, rp[TONE[Tn[c]] || 'base']);
+      }
+    }
+  }
+
+  const DEFAULT = {
+    gender: 'male', skin: '#f8d0a8', eye: '#3a4a8c', blush: false,
+    hair: 'short', hairColor: '#3a3a4c', hairTie: '#e04050',
+    top: 'tee', topColor: '#d84848', topAccent: '#f4f4f4',
+    bottom: 'pants', bottomColor: '#3c5aa0',
+    shoes: 'sneakers', shoesColor: '#d04040', shoesAccent: '#f4f4f4',
+    hat: 'cap', hatColor: '#d84848', hatAccent: '#f4f4f4',
+    glasses: 'none', glassesColor: '#383848',
+    bag: 'none', bagColor: '#e8b020', bagAccent: '#9a5a20',
+    scarf: 'none', scarfColor: '#40a070',
+  };
+
+  // dir: 'down' | 'left' | 'right' | 'up'; frame 0..3 (0,2 stand; 1,3 step)
+  function render(state, dir = 'down', frame = 0) {
+    const s = Object.assign({}, DEFAULT, state);
+    const buf = new Uint8ClampedArray(W * H * 4);
+    const view = dir === 'left' || dir === 'right' ? 'side' : dir === 'up' ? 'up' : 'down';
+    const skin = ramp(s.skin, 'skin');
+    const eye = ramp(s.eye);
+    const blush = mix(skin.base, [240, 96, 112], 0.55);
+    const P = (main, accent) => ({ main: ramp(main), accent: ramp(accent || main), skin, hair: ramp(s.hairColor), eye, blush });
+
+    const top = TOPS[s.top] || TOPS.tee;
+    const bottom = BOTTOMS[s.bottom] || BOTTOMS.pants;
+    const shoes = SHOES[s.shoes] || SHOES.sneakers;
+    const hair = HAIR[s.hair] || HAIR.short;
+    const hat = HATS[s.hat] || HATS.none;
+    const glasses = GLASSES[s.glasses] || GLASSES.none;
+    const bag = BAGS[s.bag] || BAGS.none;
+    const scarf = SCARVES[s.scarf] || SCARVES.none;
+
+    // region colours: bottoms first, then top (dress overrides legs), then shoes (boots override shins)
+    const main = { top: ramp(s.topColor), bottom: ramp(s.bottomColor), shoes: ramp(s.shoesColor) };
+    const accent = { top: ramp(s.topAccent), shoes: ramp(s.shoesAccent), bottom: main.bottom };
+    const pick = (slot, w) => w === 'skin' ? skin : w === 'accent' ? accent[slot] : main[slot];
+    const regionPal = { S: skin, P: skin };
+    if (!top.dress) for (const [r, w] of Object.entries(bottom.map)) regionPal[r] = pick('bottom', w);
+    for (const [r, w] of Object.entries(top.map)) regionPal[r] = pick('top', w);
+    for (const [r, w] of Object.entries(shoes.map)) regionPal[r] = pick('shoes', w);
+
+    const stepping = frame === 1 || frame === 3;
+    let tpl = BODY[view], foot = null;
+    if (view === 'side') tpl = stepping ? BODY.sideStride : BODY.side;
+    else if (stepping) foot = frame === 1 ? [-1, 0] : [0, -1];
+
+    const L = item => item && item[view];
+    const b = view === 'side' ? new Uint8ClampedArray(W * H * 4) : buf; // side view drawn facing left
+    const hairPal = P(s.hairColor, s.hairTie);
+    const draw = (m, pal, auto) => m && drawMask(b, m, pal, auto !== false);
+
+    // behind the body
+    draw(L(hair) && L(hair).under, hairPal);
+    draw(L(bag) && L(bag).under, P(s.bagAccent, s.bagColor));
+    draw(L(top) && L(top).under, P(s.topColor, s.topAccent));
+    drawBody(b, tpl, regionPal, foot);
+    if (top.dress) draw(SKIRT, P(s.topColor));
+    else if (bottom.skirt) draw(SKIRT, P(s.bottomColor));
+    draw(L(top) && L(top).over, P(s.topColor, s.topAccent), L(top) && L(top).overAuto);
+    draw(L(bag) && L(bag).over, P(s.bagAccent, s.bagColor), L(bag) && L(bag).overAuto);
+    draw(L(scarf) && L(scarf).over, P(s.scarfColor));
+    draw(L(hair) && L(hair).over, hairPal);
+    if (view !== 'up') {
+      draw(EYES[view][s.gender === 'female' ? 'female' : 'male'], P(s.skin), false);
+      if (s.blush) draw(BLUSH[view], P(s.skin), false);
+      draw(L(glasses) && L(glasses).over, P(s.glassesColor), L(glasses) && L(glasses).overAuto);
+    }
+    draw(L(hat) && L(hat).over, P(s.hatColor, s.hatAccent));
+
+    if (view !== 'side') return buf;
+    if (dir === 'left') return b;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const si = (y * W + (W - 1 - x)) * 4, di = (y * W + x) * 4;
+      buf[di] = b[si]; buf[di + 1] = b[si + 1]; buf[di + 2] = b[si + 2]; buf[di + 3] = b[si + 3];
+    }
+    return buf;
+  }
+
+  // Full sheet: rows down, left, right, up x 4 frames
+  function renderSheet(state) {
+    const SW = W * 4, SH = H * 4, data = new Uint8ClampedArray(SW * SH * 4);
+    VIEWS.forEach((d, row) => {
+      for (let f = 0; f < 4; f++) {
+        const fb = render(state, d, f);
+        for (let y = 0; y < H; y++) data.set(fb.subarray(y * W * 4, (y + 1) * W * 4), ((row * H + y) * SW + f * W) * 4);
+      }
+    });
+    return { width: SW, height: SH, data };
+  }
+
+  function validate() {
+    const errs = [];
+    const walk = (o, p) => {
+      if (!o || typeof o !== 'object') return;
+      if (Array.isArray(o.rows)) o.rows.forEach((r, i) => { const want = r.includes('|') ? MW * 2 + 1 : MW; if (r.length !== want) errs.push(p + ' row ' + i + ' len ' + r.length); });
+      else for (const [k, v] of Object.entries(o)) walk(v, p + '.' + k);
+    };
+    walk({ BODY, HAIR, EYES, BLUSH, TOPS, SKIRT, HATS, GLASSES, BAGS, SCARVES }, '');
+    return errs;
+  }
+
+  const api = { W, H, VIEWS, render, renderSheet, ramp, hexToRgb, validate, DEFAULT, HAIR, TOPS, BOTTOMS, SHOES, HATS, GLASSES, BAGS, SCARVES };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SpriteEngine = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+{
+const E = window.SpriteEngine;
+const PAL = {
+  skin: ['#fde3cc', '#f8d0a8', '#ecb88c', '#d89c6c', '#b97c50', '#8f5a38', '#6b4029', '#4a2b1c'],
+  hair: ['#2a2a38', '#4a3222', '#7a4a2a', '#a8452a', '#d8742e', '#ebc75a', '#f2ead0', '#a4a4ae', '#3c64c8', '#f080b0', '#8050c0', '#40a070', '#d03040'],
+  cloth: ['#d84848', '#f08a30', '#f0d040', '#48a858', '#2fa3a0', '#3c6ac8', '#283c78', '#8050c0', '#f088b0', '#8a5a30', '#33333d', '#8a8a98', '#f4f4f4', '#f0e0b0', '#4878b8', '#6a7a38'],
+  eye: ['#3a4a8c', '#4a3020', '#2a6a40', '#2a2a34', '#a03030', '#7050a0', '#b08030', '#3c8cb8'],
+};
+const HEADK = new Set(['hair', 'hat', 'glasses']);
+const SWAP = { short: 'long', spiky: 'twintails', buzz: 'bob', bun: 'ponytail' };
+const UNSWAP = Object.fromEntries(Object.entries(SWAP).map(([a, b]) => [b, a]));
+const KEYS = Object.keys(E.DEFAULT);
+const clean = o => { const s = { ...E.DEFAULT }; if (o && typeof o === 'object') for (const k of KEYS) if (typeof o[k] === typeof E.DEFAULT[k]) s[k] = o[k]; return s; };
+const store = { get() { try { return JSON.parse(localStorage.getItem('pcc-state')); } catch { return null; } }, set(v) { try { localStorage.setItem('pcc-state', JSON.stringify(v)); } catch {} } };
+
+let state = clean(store.get());
+let hist = [JSON.stringify(state)], hi = 0;
+let dir = 'down', walking = !matchMedia('(prefers-reduced-motion: reduce)').matches, bg = 'route', tab = 'body';
+
+const opt = (o) => o && o.accent;
+const TABS = [
+  { id: 'body', label: 'Body', groups: [
+    { kind: 'style', key: 'gender', title: 'Body type', set: { male: { name: 'Boy' }, female: { name: 'Girl' } } },
+    { kind: 'swatch', key: 'skin', title: 'Skin tone', pal: 'skin' },
+    { kind: 'swatch', key: 'eye', title: 'Eye color', pal: 'eye' },
+    { kind: 'toggle', key: 'blush', title: 'Rosy cheeks' },
+  ]},
+  { id: 'hair', label: 'Hair', groups: [
+    { kind: 'style', key: 'hair', title: 'Hairstyle', set: E.HAIR, colors: [{ key: 'hairColor', label: 'Hair color', pal: 'hair' }, { key: 'hairTie', label: 'Hair ties', pal: 'cloth', when: s => s.hair === 'ponytail' || s.hair === 'twintails' }] },
+  ]},
+  { id: 'outfit', label: 'Outfit', groups: [
+    { kind: 'style', key: 'top', title: 'Top', set: E.TOPS, colors: [{ key: 'topColor', label: 'Color', pal: 'cloth' }, { key: 'topAccent', label: s => E.TOPS[s.top].accent, pal: 'cloth', when: s => opt(E.TOPS[s.top]) }] },
+    { kind: 'style', key: 'bottom', title: 'Bottoms', set: E.BOTTOMS, note: s => E.TOPS[s.top].dress ? 'Hidden by the dress' : '', colors: [{ key: 'bottomColor', label: 'Color', pal: 'cloth' }] },
+    { kind: 'style', key: 'shoes', title: 'Shoes', set: E.SHOES, colors: [{ key: 'shoesColor', label: 'Color', pal: 'cloth' }, { key: 'shoesAccent', label: 'Soles', pal: 'cloth', when: s => opt(E.SHOES[s.shoes]) }] },
+  ]},
+  { id: 'extras', label: 'Extras', groups: [
+    { kind: 'style', key: 'hat', title: 'Headwear', set: E.HATS, colors: [{ key: 'hatColor', label: 'Color', pal: 'cloth', when: s => s.hat !== 'none' }, { key: 'hatAccent', label: s => E.HATS[s.hat].accent, pal: 'cloth', when: s => opt(E.HATS[s.hat]) }] },
+    { kind: 'style', key: 'glasses', title: 'Glasses', set: E.GLASSES, colors: [{ key: 'glassesColor', label: 'Frames', pal: 'cloth', when: s => s.glasses !== 'none' }] },
+    { kind: 'style', key: 'bag', title: 'Bag', set: E.BAGS, colors: [{ key: 'bagAccent', label: 'Bag color', pal: 'cloth', when: s => s.bag !== 'none' }, { key: 'bagColor', label: s => E.BAGS[s.bag].accent, pal: 'cloth', when: s => opt(E.BAGS[s.bag]) }] },
+    { kind: 'style', key: 'scarf', title: 'Scarf', set: E.SCARVES, colors: [{ key: 'scarfColor', label: 'Color', pal: 'cloth', when: s => s.scarf !== 'none' }] },
+  ]},
+];
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const lab = (l, s) => typeof l === 'function' ? l(s) : l;
+const swatchHTML = (key, pal) => `<div class="sw" data-sw="${key}">${PAL[pal].map(c => `<button style="background:${c}" data-k="${key}" data-c="${c}" aria-label="${c}"></button>`).join('')}<label title="Custom color"><span>+</span><input type="color" data-k="${key}" aria-label="Custom color"></label></div>`;
+
+// ---- build menu once
+$('#tabs').innerHTML = TABS.map(t => `<button role="tab" id="tab-${t.id}" aria-controls="pane-${t.id}" data-tab="${t.id}">${t.label}</button>`).join('');
+$('#panes').innerHTML = TABS.map(t => `<div class="pane" role="tabpanel" id="pane-${t.id}" aria-labelledby="tab-${t.id}">${t.groups.map(g => {
+  if (g.kind === 'swatch') return `<div class="grp"><h3>${g.title}</h3>${swatchHTML(g.key, g.pal)}</div>`;
+  if (g.kind === 'toggle') return `<div class="grp"><button class="tog" data-toggle="${g.key}" aria-pressed="false"><i></i>${g.title}</button></div>`;
+  return `<div class="grp"><h3>${g.title}<small data-note="${g.key}"></small></h3><div class="opts">${Object.entries(g.set).map(([v, o]) => `<button class="opt" data-k="${g.key}" data-v="${v}" aria-pressed="false"><canvas width="20" height="${HEADK.has(g.key) ? 20 : 26}"></canvas>${esc(o.name)}</button>`).join('')}</div>${(g.colors || []).map(c => `<div class="sub" data-when="${c.key}"><div class="lab" data-lab="${c.key}"></div>${swatchHTML(c.key, c.pal)}</div>`).join('')}</div>`;
+}).join('')}</div>`).join('');
+const colorDefs = {}; TABS.forEach(t => t.groups.forEach(g => (g.colors || []).forEach(c => colorDefs[c.key] = c)));
+
+// ---- drawing helpers
+function blit(canvas, buf) { const ctx = canvas.getContext('2d'); const id = ctx.createImageData(32, 32); id.data.set(buf); ctx.putImageData(id, 0, 0); }
+const spriteCanvas = document.createElement('canvas'); spriteCanvas.width = spriteCanvas.height = 32;
+
+// ---- scene (128x96, drawn at native res, scaled with CSS)
+const scene = $('#scene'), sctx = scene.getContext('2d');
+function hash(x, y) { let h = (x * 374761393 + y * 668265263) ^ 0x5bd1e995; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+const TREE = ['.....oooooo.....', '...oo333333oo...', '..o3333333333o..', '.o333311333333o.', '.o331111113333o.', 'o33111111113333o', 'o31111111111133o', 'o11111111111113o', 'o11111111112111o', 'o12111111222211o', '.o122211222222o.', '.oo2222222222oo.', '...ooo2442ooo...', '......o44o......', '......o44o......', '.....oooooo.....'];
+const TC = { o: '#1f4a2a', 3: '#7cc85e', 1: '#4ea24a', 2: '#327a3c', 4: '#8a5a32' };
+const mod = (a, n) => ((a % n) + n) % n;
+function drawScene(ox, oy) {
+  const W = 128, H = 96;
+  if (bg === 'clear') { for (let y = 0; y < H; y += 8) for (let x = 0; x < W; x += 8) { sctx.fillStyle = ((x + y) / 8) % 2 ? '#d9d9de' : '#f2f2f5'; sctx.fillRect(x, y, 8, 8); } return; }
+  if (bg === 'plain') { sctx.fillStyle = '#9fd4c8'; sctx.fillRect(0, 0, W, H); return; }
+  sctx.fillStyle = '#88c86a'; sctx.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const wx = x + ox, wy = y + oy, d = Math.abs(mod(wx, 128) - 64);
+    if (d < 21) { sctx.fillStyle = d === 20 || hash(wx, wy) < 0.04 ? '#c9a46a' : '#e6cc92'; sctx.fillRect(x, y, 1, 1); continue; }
+    const lx = mod(wx, 16), ly = mod(wy, 16), tx = Math.floor(wx / 16), ty = Math.floor(wy / 16);
+    if ((lx === 3 && (ly === 4 || ly === 5)) || (lx === 4 && ly === 4) || (lx === 11 && (ly === 11 || ly === 12)) || (lx === 12 && ly === 11)) { sctx.fillStyle = '#5fa452'; sctx.fillRect(x, y, 1, 1); }
+    else if (hash(tx, ty) > 0.84 && ((lx === 7 && ly >= 6 && ly <= 8) || (ly === 7 && lx >= 6 && lx <= 8))) { sctx.fillStyle = lx === 7 && ly === 7 ? '#ffe070' : hash(tx + 1, ty) > 0.5 ? '#f06a6a' : '#ffffff'; sctx.fillRect(x, y, 1, 1); }
+  }
+  for (const base of [-6, 8, 104, 118]) {
+    const n0 = Math.floor((ox - 16 - base) / 128);
+    for (let n = n0; n <= n0 + 2; n++) {
+      const tx = base + 128 * n - ox;
+      if (tx < -16 || tx > W) continue;
+      for (let k = -1; k < 8; k++) {
+        const ty = k * 14 - mod(oy, 14) + (base % 28 === 8 ? 7 : 0);
+        TREE.forEach((row, r) => { for (let c = 0; c < 16; c++) { const ch = row[c]; if (ch !== '.') { sctx.fillStyle = TC[ch]; sctx.fillRect(tx + c, ty + r, 1, 1); } } });
+      }
+    }
+  }
+}
+
+// ---- main render
+let frame = 0, tick = 0, ox = 0, oy = 0;
+function drawPreview() {
+  drawScene(ox, oy);
+  blit(spriteCanvas, E.render(state, dir, walking ? frame : 0));
+  const sx = 48, sy = 30;
+  if (bg !== 'clear') { sctx.fillStyle = 'rgba(30,50,20,.28)'; sctx.fillRect(sx + 10, sy + 29, 12, 2); sctx.fillRect(sx + 9, sy + 30, 14, 1); }
+  sctx.drawImage(spriteCanvas, sx, sy);
+}
+function renderAll() {
+  for (let f = 0; f < 4; f++) blit($('#f' + f), E.render(state, dir, f));
+  blit($('#one'), E.render(state, dir, 0));
+  drawPreview();
+  document.querySelectorAll('.opt').forEach(b => {
+    const k = b.dataset.k, v = b.dataset.v;
+    b.setAttribute('aria-pressed', String(state[k] === v));
+    const preview = k === 'gender' ? genderApply({ ...state }, v) : { ...state, [k]: v };
+    if (k === 'hair') preview.hat = 'none';
+    const c = b.querySelector('canvas'), buf = E.render(preview, 'down', 0);
+    const top = HEADK.has(k) ? 2 : 4, ctx = c.getContext('2d'), id = ctx.createImageData(20, c.height);
+    for (let y = 0; y < c.height; y++) id.data.set(buf.subarray(((y + top) * 32 + 6) * 4, ((y + top) * 32 + 26) * 4), y * 80);
+    ctx.putImageData(id, 0, 0);
+  });
+  document.querySelectorAll('.sw button').forEach(b => b.setAttribute('aria-pressed', String(String(state[b.dataset.k]).toLowerCase() === b.dataset.c)));
+  document.querySelectorAll('.sw input').forEach(i => { if (document.activeElement !== i) i.value = state[i.dataset.k]; });
+  document.querySelectorAll('[data-toggle]').forEach(b => b.setAttribute('aria-pressed', String(!!state[b.dataset.toggle])));
+  document.querySelectorAll('[data-when]').forEach(d => { const c = colorDefs[d.dataset.when]; d.hidden = c.when ? !c.when(state) : false; d.querySelector('.lab').textContent = lab(c.label, state); });
+  document.querySelectorAll('[data-note]').forEach(n => { const g = TABS.flatMap(t => t.groups).find(g => g.key === n.dataset.note); n.textContent = g.note ? g.note(state) : ''; });
+  $('#undo').disabled = hi === 0; $('#redo').disabled = hi === hist.length - 1;
+  $('#code').value = encode(state);
+}
+function commit() {
+  const j = JSON.stringify(state);
+  if (j !== hist[hi]) { hist = hist.slice(0, hi + 1); hist.push(j); if (hist.length > 120) hist.shift(); hi = hist.length - 1; }
+  store.set(state); renderAll();
+}
+function genderApply(s, g) {
+  if (s.gender === g) return s;
+  s.gender = g;
+  const map = g === 'female' ? SWAP : UNSWAP;
+  if (map[s.hair]) s.hair = map[s.hair];
+  if (g === 'female' && s.bottom === 'pants') s.bottom = 'skirt';
+  if (g === 'male' && s.bottom === 'skirt') s.bottom = 'pants';
+  return s;
+}
+
+// ---- events
+function selectTab(id) {
+  tab = id;
+  document.querySelectorAll('[role=tab]').forEach(b => { const on = b.dataset.tab === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+  document.querySelectorAll('[role=tabpanel]').forEach(p => p.hidden = p.id !== 'pane-' + id);
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) selectTab(b.dataset.tab); });
+$('#tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const ids = TABS.map(t => t.id); let i = ids.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : -1); i = (i + ids.length) % ids.length;
+  selectTab(ids[i]); $('#tab-' + ids[i]).focus();
+});
+$('#panes').addEventListener('click', e => {
+  const o = e.target.closest('.opt');
+  if (o) { if (o.dataset.k === 'gender') genderApply(state, o.dataset.v); else state[o.dataset.k] = o.dataset.v; return commit(); }
+  const s = e.target.closest('.sw button');
+  if (s) { state[s.dataset.k] = s.dataset.c; return commit(); }
+  const t = e.target.closest('[data-toggle]');
+  if (t) { state[t.dataset.toggle] = !state[t.dataset.toggle]; commit(); }
+});
+$('#panes').addEventListener('input', e => { if (e.target.type === 'color') { state[e.target.dataset.k] = e.target.value; renderAll(); } });
+$('#panes').addEventListener('change', e => { if (e.target.type === 'color') { state[e.target.dataset.k] = e.target.value; commit(); } });
+document.querySelectorAll('[data-dir]').forEach(b => b.addEventListener('click', () => { dir = b.dataset.dir; padState(); renderAll(); }));
+$('#walk').addEventListener('click', () => { walking = !walking; padState(); drawPreview(); });
+function padState() { document.querySelectorAll('[data-dir]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dir === dir))); $('#walk').setAttribute('aria-pressed', String(walking)); $('#walk').setAttribute('aria-label', walking ? 'Stop walking' : 'Walk'); }
+document.querySelectorAll('[data-bg]').forEach(b => b.addEventListener('click', () => { bg = b.dataset.bg; document.querySelectorAll('[data-bg]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawPreview(); }));
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,select,[role=tablist]')) return;
+  const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
+  if (m && !e.target.closest('.tabs')) { e.preventDefault(); dir = m; walking = true; padState(); renderAll(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+});
+function undo() { if (hi > 0) { hi--; state = clean(JSON.parse(hist[hi])); store.set(state); renderAll(); } }
+function redo() { if (hi < hist.length - 1) { hi++; state = clean(JSON.parse(hist[hi])); store.set(state); renderAll(); } }
+$('#undo').addEventListener('click', undo); $('#redo').addEventListener('click', redo);
+$('#reset').addEventListener('click', () => { state = { ...E.DEFAULT }; commit(); toast('Back to the starter look'); });
+
+const pickR = a => a[Math.floor(Math.random() * a.length)];
+$('#rand').addEventListener('click', () => {
+  const g = Math.random() < 0.5 ? 'male' : 'female', f = g === 'female';
+  state = {
+    gender: g, skin: pickR(PAL.skin), eye: pickR(PAL.eye), blush: f && Math.random() < 0.5,
+    hair: pickR(f ? ['long', 'bob', 'ponytail', 'twintails', 'bun', 'short'] : ['short', 'spiky', 'buzz', 'short', 'bob']), hairColor: pickR(PAL.hair), hairTie: pickR(PAL.cloth),
+    top: pickR(f ? ['tee', 'dress', 'hoodie', 'tank', 'jacket', 'longsleeve'] : ['tee', 'jacket', 'hoodie', 'longsleeve', 'tank']), topColor: pickR(PAL.cloth), topAccent: pickR(PAL.cloth),
+    bottom: pickR(f ? ['skirt', 'shorts', 'pants'] : ['pants', 'shorts']), bottomColor: pickR(PAL.cloth),
+    shoes: pickR(['sneakers', 'sneakers', 'boots', 'slipons']), shoesColor: pickR(PAL.cloth), shoesAccent: pickR(['#f4f4f4', '#f4f4f4', '#33333d']),
+    hat: Math.random() < 0.5 ? 'none' : pickR(f ? ['beret', 'bow', 'sunhat', 'beanie', 'cap'] : ['cap', 'cap', 'beanie', 'sunhat']), hatColor: pickR(PAL.cloth), hatAccent: pickR(PAL.cloth),
+    glasses: Math.random() < 0.18 ? pickR(['round', 'shades']) : 'none', glassesColor: pickR(['#33333d', '#8a5a30', '#d84848']),
+    bag: Math.random() < 0.35 ? pickR(['backpack', 'satchel']) : 'none', bagColor: pickR(PAL.cloth), bagAccent: pickR(PAL.cloth),
+    scarf: Math.random() < 0.15 ? 'scarf' : 'none', scarfColor: pickR(PAL.cloth),
+  };
+  commit();
+});
+
+// ---- export
+let dl = null;
+try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { dl = d; }).catch(() => {}); } catch {}
+function toBlob(img, scale) {
+  const c = document.createElement('canvas'); c.width = img.width * scale; c.height = img.height * scale;
+  const ctx = c.getContext('2d'), id = ctx.createImageData(c.width, c.height);
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+    const si = ((Math.floor(y / scale) * img.width) + Math.floor(x / scale)) * 4, di = (y * c.width + x) * 4;
+    id.data[di] = img.data[si]; id.data[di + 1] = img.data[si + 1]; id.data[di + 2] = img.data[si + 2]; id.data[di + 3] = img.data[si + 3];
+  }
+  ctx.putImageData(id, 0, 0);
+  return new Promise(r => c.toBlob(r, 'image/png'));
+}
+async function save(blob, name) {
+  if (dl) {
+    try { await dl.save({ filename: name, data: blob }); toast('Saved ' + name); }
+    catch (e) { toast(e && e.code === 'declined' ? 'Save cancelled' : 'Saving is not available in this view'); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('Downloaded ' + name);
+}
+const fname = suffix => ($('#name').value.trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') || 'trainer') + suffix;
+$('#exSheet').addEventListener('click', async () => { const sc = +$('#scale').value; save(await toBlob(E.renderSheet(state), sc), fname(`-sheet-${sc}x.png`)); });
+$('#exFrame').addEventListener('click', async () => { const sc = +$('#scale').value; save(await toBlob({ width: 32, height: 32, data: E.render(state, dir, 0) }, sc), fname(`-${dir}-${sc}x.png`)); });
+
+function encode(s) { try { return btoa(unescape(encodeURIComponent(JSON.stringify(s)))); } catch { return ''; } }
+$('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#code').value); toast('Code copied'); } catch { $('#code').select(); toast('Select the code and copy it'); } });
+$('#load').addEventListener('click', () => { try { state = clean(JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim()))))); commit(); toast('Character loaded'); } catch { toast('That code could not be read'); } });
+
+let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+
+// ---- animation: 4 frames at ~7 fps, ground scrolls opposite the facing direction
+const STEP = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
+let last = 0;
+function loop(t) {
+  if (walking && t - last > 140) {
+    last = t; frame = (frame + 1) % 4;
+    const [dx, dy] = STEP[dir]; ox += dx * 4; oy += dy * 4;
+    drawPreview();
+  }
+  requestAnimationFrame(loop);
+}
+selectTab('body'); padState(); renderAll(); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

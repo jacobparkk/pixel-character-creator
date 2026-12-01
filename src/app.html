@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel Character Creator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a toy you pick up — playful, tactile, handheld-console warmth.
+   IDEA: an open dual-screen handheld: the top screen is a route you walk on, the bottom screen is the touch menu.
+   PICTURE: the live sprite standing on a pixel route, big, turning and walking with the D-pad.
+   COLOUR and TYPE: shell red #d6403a, screen-bezel charcoal, menu mint stripes, selection gold; Pixelify Sans.
+   LAYOUT: screen + export left, touch-menu right; stacks screen, menu, export under 860px. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f1ece4,#141317);--shell:light-dark(#d6403a,#7d2420);--shell2:light-dark(#b8302b,#5e1a17);
+ --bezel:light-dark(#2a2a33,#0c0c10);--ink:light-dark(#22212a,#f2eff4);--muted:light-dark(#5d5a66,#b2adb8);
+ --panel:light-dark(#ffffff,#24232b);--line:light-dark(#3d4a66,#8b98bb);--s1:light-dark(#d4f1ea,#1c3531);--s2:light-dark(#c4ebe2,#18302c);
+ --gold:light-dark(#ffd75e,#e6b93a);--goldink:#2a2210;--focus:#2f7cf6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Pixelify Sans",ui-rounded,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(14px,3vw,32px) max(4vw,14px) 48px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;margin-bottom:18px}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--muted);max-width:56ch}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;box-shadow:0 3px 0 var(--line)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.btn.primary{background:var(--shell);color:#fff;border-color:var(--shell2);box-shadow:0 3px 0 var(--shell2)}
+.btn:disabled{opacity:.45;cursor:default}
+.ds{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:22px;align-items:start}
+.shell{background:var(--shell);border-radius:26px;padding:16px;box-shadow:inset 0 -6px 0 var(--shell2),0 10px 24px rgb(0 0 0/.18)}
+.left{position:sticky;top:12px;display:grid;gap:16px}
+.bezel{background:var(--bezel);border-radius:14px;padding:12px;position:relative}
+.screen{position:relative;aspect-ratio:4/3;background:#88c070;border-radius:4px;overflow:hidden}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.hud{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap}
+.pad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:2px}
+.pad button{border:0;background:#2b2b33;color:#ddd;border-radius:6px;cursor:pointer;font-size:18px;display:grid;place-items:center}
+.pad button[aria-pressed=true]{background:#4a4a58;color:var(--gold)}
+.pad .c{background:#22222a;border-radius:50%}
+.hudr{display:grid;gap:8px;justify-items:end}
+.pill{display:inline-flex;gap:4px;background:rgb(0 0 0/.22);padding:4px;border-radius:999px}
+.pill button{min-height:36px;padding:4px 14px;border-radius:999px;border:0;background:transparent;color:#fff;cursor:pointer;font-weight:600}
+.pill button[aria-pressed=true]{background:#fff;color:#222}
+.frames{display:flex;gap:6px;align-items:end}
+.frames canvas{width:64px;height:64px;image-rendering:pixelated;background:rgb(255 255 255/.16);border-radius:6px}
+.frames .one{width:32px;height:32px}
+.cap{font-size:13px;color:#ffe3e0}
+.card{background:var(--panel);border:3px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font-size:22px;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+input[type=text],select{min-height:44px;font-size:16px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--panel)}
+.menu{background:repeating-linear-gradient(135deg,var(--s1) 0 14px,var(--s2) 14px 28px);border-radius:14px;padding:14px;border:3px solid var(--bezel)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.tabs button{flex:1 0 auto;min-height:46px;padding:6px 16px;border-radius:12px 12px 4px 4px;border:3px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700;font-size:17px}
+.tabs button[aria-selected=true]{background:var(--gold);color:var(--goldink);border-color:var(--goldink)}
+.pane{display:grid;gap:12px;margin-top:10px}
+.grp{background:var(--panel);border:3px solid var(--line);border-radius:14px;padding:12px 14px}
+.grp h3{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;gap:8px}
+.grp h3 small{font-weight:400;color:var(--muted);font-size:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
+.opt{display:grid;justify-items:center;gap:2px;padding:6px 4px 8px;border-radius:12px;border:2px solid transparent;background:light-dark(#f3f5f8,#2d2c35);cursor:pointer;font-size:14px}
+.opt canvas{height:64px;width:auto;image-rendering:pixelated}
+.opt[aria-pressed=true]{background:var(--gold);color:var(--goldink);border-color:var(--goldink)}
+.sw{display:flex;flex-wrap:wrap;gap:6px}
+.sw button,.sw label{width:34px;height:34px;border-radius:9px;border:2px solid rgb(0 0 0/.25);cursor:pointer;padding:0;position:relative}
+.sw button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.sw label{display:grid;place-items:center;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);overflow:hidden}
+.sw label span{background:var(--panel);border-radius:5px;font-size:13px;padding:0 4px}
+.sw input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.sub{margin-top:10px}
+.sub .lab{font-size:14px;color:var(--muted);margin-bottom:4px}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;background:none;border:0;padding:0;font-size:16px}
+.tog i{width:46px;height:26px;border-radius:99px;background:light-dark(#c9ccd6,#4a4956);position:relative}
+.tog i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.tog[aria-pressed=true] i{background:#3aa06a}.tog[aria-pressed=true] i::after{left:23px}
+.code{display:flex;gap:8px;margin-top:10px}.code input{flex:1}
+.note{font-size:14px;color:var(--muted);margin:8px 0 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--bezel);color:#fff;padding:10px 18px;border-radius:12px;transition:transform .25s;z-index:9}
+#toast.on{transform:translateX(-50%)}
+@media(max-width:860px){.ds{grid-template-columns:minmax(0,1fr)}.left{display:contents}.shell{order:1}.menu{order:2}.exp{order:3}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Pixel Character Creator</h1>
+    <p>Build a DS-era overworld sprite, walk it around, and export the full 4-direction sheet.</p>
+  </div>
+  <div class="acts">
+    <button class="btn primary" id="rand">Randomize</button>
+    <button class="btn" id="undo" aria-label="Undo">Undo</button>
+    <button class="btn" id="redo" aria-label="Redo">Redo</button>
+    <button class="btn" id="reset">Reset</button>
+  </div>
+</header>
+
+<div class="ds">
+  <div class="left">
+    <section class="shell" aria-label="Preview">
+      <div class="bezel"><div class="screen"><canvas id="scene" width="128" height="96" aria-label="Your character on a route"></canvas></div></div>
+      <div class="hud">
+        <div class="pad" role="group" aria-label="Facing direction">
+          <span></span><button data-dir="up" aria-label="Face up">▲</button><span></span>
+          <button data-dir="left" aria-label="Face left">◀</button><button class="c" id="walk" aria-label="Walk" aria-pressed="true">●</button><button data-dir="right" aria-label="Face right">▶</button>
+          <span></span><button data-dir="down" aria-label="Face down">▼</button><span></span>
+        </div>
+        <div class="hudr">
+          <div class="pill" role="group" aria-label="Scene">
+            <button data-bg="route" aria-pressed="true">Route</button><button data-bg="plain">Plain</button><button data-bg="clear">Clear</button>
+          </div>
+          <div class="frames"><canvas id="f0" width="32" height="32"></canvas><canvas id="f1" width="32" height="32"></canvas><canvas id="f2" width="32" height="32"></canvas><canvas id="f3" width="32" height="32"></canvas><canvas id="one" class="one" width="32" height="32" title="Actual size"></canvas></div>
+          <span class="cap">Walk frames · actual size</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card exp" aria-labelledby="exh">
+      <h2 id="exh">Export</h2>
+      <div class="row">
+        <label class="f">Name<input type="text" id="name" value="trainer" maxlength="40" autocomplete="off"></label>
+        <label class="f">Scale<select id="scale"><option value="1">1× (32 px)</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option></select></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" id="exSheet">Sprite sheet PNG</button>
+        <button class="btn" id="exFrame">Current frame PNG</button>
+      </div>
+      <p class="note">The sheet is 4×4 frames: rows face down, left, right, up; columns are stand, step, stand, step. Transparent background.</p>
+      <div class="code"><input type="text" id="code" aria-label="Character code" spellcheck="false"><button class="btn" id="copy">Copy code</button><button class="btn" id="load">Load</button></div>
+    </section>
+  </div>
+
+  <section class="menu" aria-label="Customize">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="panes"></div>
+  </section>
+</div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>/*ENGINE*/</script>
+<script>
+{
+const E = window.SpriteEngine;
+const PAL = {
+  skin: ['#fde3cc', '#f8d0a8', '#ecb88c', '#d89c6c', '#b97c50', '#8f5a38', '#6b4029', '#4a2b1c'],
+  hair: ['#2a2a38', '#4a3222', '#7a4a2a', '#a8452a', '#d8742e', '#ebc75a', '#f2ead0', '#a4a4ae', '#3c64c8', '#f080b0', '#8050c0', '#40a070', '#d03040'],
+  cloth: ['#d84848', '#f08a30', '#f0d040', '#48a858', '#2fa3a0', '#3c6ac8', '#283c78', '#8050c0', '#f088b0', '#8a5a30', '#33333d', '#8a8a98', '#f4f4f4', '#f0e0b0', '#4878b8', '#6a7a38'],
+  eye: ['#3a4a8c', '#4a3020', '#2a6a40', '#2a2a34', '#a03030', '#7050a0', '#b08030', '#3c8cb8'],
+};
+const HEADK = new Set(['hair', 'hat', 'glasses']);
+const SWAP = { short: 'long', spiky: 'twintails', buzz: 'bob', bun: 'ponytail' };
+const UNSWAP = Object.fromEntries(Object.entries(SWAP).map(([a, b]) => [b, a]));
+const KEYS = Object.keys(E.DEFAULT);
+const clean = o => { const s = { ...E.DEFAULT }; if (o && typeof o === 'object') for (const k of KEYS) if (typeof o[k] === typeof E.DEFAULT[k]) s[k] = o[k]; return s; };
+const store = { get() { try { return JSON.parse(localStorage.getItem('pcc-state')); } catch { return null; } }, set(v) { try { localStorage.setItem('pcc-state', JSON.stringify(v)); } catch {} } };
+
+let state = clean(store.get());
+let hist = [JSON.stringify(state)], hi = 0;
+let dir = 'down', walking = !matchMedia('(prefers-reduced-motion: reduce)').matches, bg = 'route', tab = 'body';
+
+const opt = (o) => o && o.accent;
+const TABS = [
+  { id: 'body', label: 'Body', groups: [
+    { kind: 'style', key: 'gender', title: 'Body type', set: { male: { name: 'Boy' }, female: { name: 'Girl' } } },
+    { kind: 'swatch', key: 'skin', title: 'Skin tone', pal: 'skin' },
+    { kind: 'swatch', key: 'eye', title: 'Eye color', pal: 'eye' },
+    { kind: 'toggle', key: 'blush', title: 'Rosy cheeks' },
+  ]},
+  { id: 'hair', label: 'Hair', groups: [
+    { kind: 'style', key: 'hair', title: 'Hairstyle', set: E.HAIR, colors: [{ key: 'hairColor', label: 'Hair color', pal: 'hair' }, { key: 'hairTie', label: 'Hair ties', pal: 'cloth', when: s => s.hair === 'ponytail' || s.hair === 'twintails' }] },
+  ]},
+  { id: 'outfit', label: 'Outfit', groups: [
+    { kind: 'style', key: 'top', title: 'Top', set: E.TOPS, colors: [{ key: 'topColor', label: 'Color', pal: 'cloth' }, { key: 'topAccent', label: s => E.TOPS[s.top].accent, pal: 'cloth', when: s => opt(E.TOPS[s.top]) }] },
+    { kind: 'style', key: 'bottom', title: 'Bottoms', set: E.BOTTOMS, note: s => E.TOPS[s.top].dress ? 'Hidden by the dress' : '', colors: [{ key: 'bottomColor', label: 'Color', pal: 'cloth' }] },
+    { kind: 'style', key: 'shoes', title: 'Shoes', set: E.SHOES, colors: [{ key: 'shoesColor', label: 'Color', pal: 'cloth' }, { key: 'shoesAccent', label: 'Soles', pal: 'cloth', when: s => opt(E.SHOES[s.shoes]) }] },
+  ]},
+  { id: 'extras', label: 'Extras', groups: [
+    { kind: 'style', key: 'hat', title: 'Headwear', set: E.HATS, colors: [{ key: 'hatColor', label: 'Color', pal: 'cloth', when: s => s.hat !== 'none' }, { key: 'hatAccent', label: s => E.HATS[s.hat].accent, pal: 'cloth', when: s => opt(E.HATS[s.hat]) }] },
+    { kind: 'style', key: 'glasses', title: 'Glasses', set: E.GLASSES, colors: [{ key: 'glassesColor', label: 'Frames', pal: 'cloth', when: s => s.glasses !== 'none' }] },
+    { kind: 'style', key: 'bag', title: 'Bag', set: E.BAGS, colors: [{ key: 'bagAccent', label: 'Bag color', pal: 'cloth', when: s => s.bag !== 'none' }, { key: 'bagColor', label: s => E.BAGS[s.bag].accent, pal: 'cloth', when: s => opt(E.BAGS[s.bag]) }] },
+    { kind: 'style', key: 'scarf', title: 'Scarf', set: E.SCARVES, colors: [{ key: 'scarfColor', label: 'Color', pal: 'cloth', when: s => s.scarf !== 'none' }] },
+  ]},
+];
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const lab = (l, s) => typeof l === 'function' ? l(s) : l;
+const swatchHTML = (key, pal) => `<div class="sw" data-sw="${key}">${PAL[pal].map(c => `<button style="background:${c}" data-k="${key}" data-c="${c}" aria-label="${c}"></button>`).join('')}<label title="Custom color"><span>+</span><input type="color" data-k="${key}" aria-label="Custom color"></label></div>`;
+
+// ---- build menu once
+$('#tabs').innerHTML = TABS.map(t => `<button role="tab" id="tab-${t.id}" aria-controls="pane-${t.id}" data-tab="${t.id}">${t.label}</button>`).join('');
+$('#panes').innerHTML = TABS.map(t => `<div class="pane" role="tabpanel" id="pane-${t.id}" aria-labelledby="tab-${t.id}">${t.groups.map(g => {
+  if (g.kind === 'swatch') return `<div class="grp"><h3>${g.title}</h3>${swatchHTML(g.key, g.pal)}</div>`;
+  if (g.kind === 'toggle') return `<div class="grp"><button class="tog" data-toggle="${g.key}" aria-pressed="false"><i></i>${g.title}</button></div>`;
+  return `<div class="grp"><h3>${g.title}<small data-note="${g.key}"></small></h3><div class="opts">${Object.entries(g.set).map(([v, o]) => `<button class="opt" data-k="${g.key}" data-v="${v}" aria-pressed="false"><canvas width="20" height="${HEADK.has(g.key) ? 20 : 26}"></canvas>${esc(o.name)}</button>`).join('')}</div>${(g.colors || []).map(c => `<div class="sub" data-when="${c.key}"><div class="lab" data-lab="${c.key}"></div>${swatchHTML(c.key, c.pal)}</div>`).join('')}</div>`;
+}).join('')}</div>`).join('');
+const colorDefs = {}; TABS.forEach(t => t.groups.forEach(g => (g.colors || []).forEach(c => colorDefs[c.key] = c)));
+
+// ---- drawing helpers
+function blit(canvas, buf) { const ctx = canvas.getContext('2d'); const id = ctx.createImageData(32, 32); id.data.set(buf); ctx.putImageData(id, 0, 0); }
+const spriteCanvas = document.createElement('canvas'); spriteCanvas.width = spriteCanvas.height = 32;
+
+// ---- scene (128x96, drawn at native res, scaled with CSS)
+const scene = $('#scene'), sctx = scene.getContext('2d');
+function hash(x, y) { let h = (x * 374761393 + y * 668265263) ^ 0x5bd1e995; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+const TREE = ['.....oooooo.....', '...oo333333oo...', '..o3333333333o..', '.o333311333333o.', '.o331111113333o.', 'o33111111113333o', 'o31111111111133o', 'o11111111111113o', 'o11111111112111o', 'o12111111222211o', '.o122211222222o.', '.oo2222222222oo.', '...ooo2442ooo...', '......o44o......', '......o44o......', '.....oooooo.....'];
+const TC = { o: '#1f4a2a', 3: '#7cc85e', 1: '#4ea24a', 2: '#327a3c', 4: '#8a5a32' };
+const mod = (a, n) => ((a % n) + n) % n;
+function drawScene(ox, oy) {
+  const W = 128, H = 96;
+  if (bg === 'clear') { for (let y = 0; y < H; y += 8) for (let x = 0; x < W; x += 8) { sctx.fillStyle = ((x + y) / 8) % 2 ? '#d9d9de' : '#f2f2f5'; sctx.fillRect(x, y, 8, 8); } return; }
+  if (bg === 'plain') { sctx.fillStyle = '#9fd4c8'; sctx.fillRect(0, 0, W, H); return; }
+  sctx.fillStyle = '#88c86a'; sctx.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const wx = x + ox, wy = y + oy, d = Math.abs(mod(wx, 128) - 64);
+    if (d < 21) { sctx.fillStyle = d === 20 || hash(wx, wy) < 0.04 ? '#c9a46a' : '#e6cc92'; sctx.fillRect(x, y, 1, 1); continue; }
+    const lx = mod(wx, 16), ly = mod(wy, 16), tx = Math.floor(wx / 16), ty = Math.floor(wy / 16);
+    if ((lx === 3 && (ly === 4 || ly === 5)) || (lx === 4 && ly === 4) || (lx === 11 && (ly === 11 || ly === 12)) || (lx === 12 && ly === 11)) { sctx.fillStyle = '#5fa452'; sctx.fillRect(x, y, 1, 1); }
+    else if (hash(tx, ty) > 0.84 && ((lx === 7 && ly >= 6 && ly <= 8) || (ly === 7 && lx >= 6 && lx <= 8))) { sctx.fillStyle = lx === 7 && ly === 7 ? '#ffe070' : hash(tx + 1, ty) > 0.5 ? '#f06a6a' : '#ffffff'; sctx.fillRect(x, y, 1, 1); }
+  }
+  for (const base of [-6, 8, 104, 118]) {
+    const n0 = Math.floor((ox - 16 - base) / 128);
+    for (let n = n0; n <= n0 + 2; n++) {
+      const tx = base + 128 * n - ox;
+      if (tx < -16 || tx > W) continue;
+      for (let k = -1; k < 8; k++) {
+        const ty = k * 14 - mod(oy, 14) + (base % 28 === 8 ? 7 : 0);
+        TREE.forEach((row, r) => { for (let c = 0; c < 16; c++) { const ch = row[c]; if (ch !== '.') { sctx.fillStyle = TC[ch]; sctx.fillRect(tx + c, ty + r, 1, 1); } } });
+      }
+    }
+  }
+}
+
+// ---- main render
+let frame = 0, tick = 0, ox = 0, oy = 0;
+function drawPreview() {
+  drawScene(ox, oy);
+  blit(spriteCanvas, E.render(state, dir, walking ? frame : 0));
+  const sx = 48, sy = 30;
+  if (bg !== 'clear') { sctx.fillStyle = 'rgba(30,50,20,.28)'; sctx.fillRect(sx + 10, sy + 29, 12, 2); sctx.fillRect(sx + 9, sy + 30, 14, 1); }
+  sctx.drawImage(spriteCanvas, sx, sy);
+}
+function renderAll() {
+  for (let f = 0; f < 4; f++) blit($('#f' + f), E.render(state, dir, f));
+  blit($('#one'), E.render(state, dir, 0));
+  drawPreview();
+  document.querySelectorAll('.opt').forEach(b => {
+    const k = b.dataset.k, v = b.dataset.v;
+    b.setAttribute('aria-pressed', String(state[k] === v));
+    const preview = k === 'gender' ? genderApply({ ...state }, v) : { ...state, [k]: v };
+    if (k === 'hair') preview.hat = 'none';
+    const c = b.querySelector('canvas'), buf = E.render(preview, 'down', 0);
+    const top = HEADK.has(k) ? 2 : 4, ctx = c.getContext('2d'), id = ctx.createImageData(20, c.height);
+    for (let y = 0; y < c.height; y++) id.data.set(buf.subarray(((y + top) * 32 + 6) * 4, ((y + top) * 32 + 26) * 4), y * 80);
+    ctx.putImageData(id, 0, 0);
+  });
+  document.querySelectorAll('.sw button').forEach(b => b.setAttribute('aria-pressed', String(String(state[b.dataset.k]).toLowerCase() === b.dataset.c)));
+  document.querySelectorAll('.sw input').forEach(i => { if (document.activeElement !== i) i.value = state[i.dataset.k]; });
+  document.querySelectorAll('[data-toggle]').forEach(b => b.setAttribute('aria-pressed', String(!!state[b.dataset.toggle])));
+  document.querySelectorAll('[data-when]').forEach(d => { const c = colorDefs[d.dataset.when]; d.hidden = c.when ? !c.when(state) : false; d.querySelector('.lab').textContent = lab(c.label, state); });
+  document.querySelectorAll('[data-note]').forEach(n => { const g = TABS.flatMap(t => t.groups).find(g => g.key === n.dataset.note); n.textContent = g.note ? g.note(state) : ''; });
+  $('#undo').disabled = hi === 0; $('#redo').disabled = hi === hist.length - 1;
+  $('#code').value = encode(state);
+}
+function commit() {
+  const j = JSON.stringify(state);
+  if (j !== hist[hi]) { hist = hist.slice(0, hi + 1); hist.push(j); if (hist.length > 120) hist.shift(); hi = hist.length - 1; }
+  store.set(state); renderAll();
+}
+function genderApply(s, g) {
+  if (s.gender === g) return s;
+  s.gender = g;
+  const map = g === 'female' ? SWAP : UNSWAP;
+  if (map[s.hair]) s.hair = map[s.hair];
+  if (g === 'female' && s.bottom === 'pants') s.bottom = 'skirt';
+  if (g === 'male' && s.bottom === 'skirt') s.bottom = 'pants';
+  return s;
+}
+
+// ---- events
+function selectTab(id) {
+  tab = id;
+  document.querySelectorAll('[role=tab]').forEach(b => { const on = b.dataset.tab === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+  document.querySelectorAll('[role=tabpanel]').forEach(p => p.hidden = p.id !== 'pane-' + id);
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) selectTab(b.dataset.tab); });
+$('#tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const ids = TABS.map(t => t.id); let i = ids.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : -1); i = (i + ids.length) % ids.length;
+  selectTab(ids[i]); $('#tab-' + ids[i]).focus();
+});
+$('#panes').addEventListener('click', e => {
+  const o = e.target.closest('.opt');
+  if (o) { if (o.dataset.k === 'gender') genderApply(state, o.dataset.v); else state[o.dataset.k] = o.dataset.v; return commit(); }
+  const s = e.target.closest('.sw button');
+  if (s) { state[s.dataset.k] = s.dataset.c; return commit(); }
+  const t = e.target.closest('[data-toggle]');
+  if (t) { state[t.dataset.toggle] = !state[t.dataset.toggle]; commit(); }
+});
+$('#panes').addEventListener('input', e => { if (e.target.type === 'color') { state[e.target.dataset.k] = e.target.value; renderAll(); } });
+$('#panes').addEventListener('change', e => { if (e.target.type === 'color') { state[e.target.dataset.k] = e.target.value; commit(); } });
+document.querySelectorAll('[data-dir]').forEach(b => b.addEventListener('click', () => { dir = b.dataset.dir; padState(); renderAll(); }));
+$('#walk').addEventListener('click', () => { walking = !walking; padState(); drawPreview(); });
+function padState() { document.querySelectorAll('[data-dir]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dir === dir))); $('#walk').setAttribute('aria-pressed', String(walking)); $('#walk').setAttribute('aria-label', walking ? 'Stop walking' : 'Walk'); }
+document.querySelectorAll('[data-bg]').forEach(b => b.addEventListener('click', () => { bg = b.dataset.bg; document.querySelectorAll('[data-bg]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawPreview(); }));
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,select,[role=tablist]')) return;
+  const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
+  if (m && !e.target.closest('.tabs')) { e.preventDefault(); dir = m; walking = true; padState(); renderAll(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+});
+function undo() { if (hi > 0) { hi--; state = clean(JSON.parse(hist[hi])); store.set(state); renderAll(); } }
+function redo() { if (hi < hist.length - 1) { hi++; state = clean(JSON.parse(hist[hi])); store.set(state); renderAll(); } }
+$('#undo').addEventListener('click', undo); $('#redo').addEventListener('click', redo);
+$('#reset').addEventListener('click', () => { state = { ...E.DEFAULT }; commit(); toast('Back to the starter look'); });
+
+const pickR = a => a[Math.floor(Math.random() * a.length)];
+$('#rand').addEventListener('click', () => {
+  const g = Math.random() < 0.5 ? 'male' : 'female', f = g === 'female';
+  state = {
+    gender: g, skin: pickR(PAL.skin), eye: pickR(PAL.eye), blush: f && Math.random() < 0.5,
+    hair: pickR(f ? ['long', 'bob', 'ponytail', 'twintails', 'bun', 'short'] : ['short', 'spiky', 'buzz', 'short', 'bob']), hairColor: pickR(PAL.hair), hairTie: pickR(PAL.cloth),
+    top: pickR(f ? ['tee', 'dress', 'hoodie', 'tank', 'jacket', 'longsleeve'] : ['tee', 'jacket', 'hoodie', 'longsleeve', 'tank']), topColor: pickR(PAL.cloth), topAccent: pickR(PAL.cloth),
+    bottom: pickR(f ? ['skirt', 'shorts', 'pants'] : ['pants', 'shorts']), bottomColor: pickR(PAL.cloth),
+    shoes: pickR(['sneakers', 'sneakers', 'boots', 'slipons']), shoesColor: pickR(PAL.cloth), shoesAccent: pickR(['#f4f4f4', '#f4f4f4', '#33333d']),
+    hat: Math.random() < 0.5 ? 'none' : pickR(f ? ['beret', 'bow', 'sunhat', 'beanie', 'cap'] : ['cap', 'cap', 'beanie', 'sunhat']), hatColor: pickR(PAL.cloth), hatAccent: pickR(PAL.cloth),
+    glasses: Math.random() < 0.18 ? pickR(['round', 'shades']) : 'none', glassesColor: pickR(['#33333d', '#8a5a30', '#d84848']),
+    bag: Math.random() < 0.35 ? pickR(['backpack', 'satchel']) : 'none', bagColor: pickR(PAL.cloth), bagAccent: pickR(PAL.cloth),
+    scarf: Math.random() < 0.15 ? 'scarf' : 'none', scarfColor: pickR(PAL.cloth),
+  };
+  commit();
+});
+
+// ---- export
+let dl = null;
+try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { dl = d; }).catch(() => {}); } catch {}
+function toBlob(img, scale) {
+  const c = document.createElement('canvas'); c.width = img.width * scale; c.height = img.height * scale;
+  const ctx = c.getContext('2d'), id = ctx.createImageData(c.width, c.height);
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+    const si = ((Math.floor(y / scale) * img.width) + Math.floor(x / scale)) * 4, di = (y * c.width + x) * 4;
+    id.data[di] = img.data[si]; id.data[di + 1] = img.data[si + 1]; id.data[di + 2] = img.data[si + 2]; id.data[di + 3] = img.data[si + 3];
+  }
+  ctx.putImageData(id, 0, 0);
+  return new Promise(r => c.toBlob(r, 'image/png'));
+}
+async function save(blob, name) {
+  if (dl) {
+    try { await dl.save({ filename: name, data: blob }); toast('Saved ' + name); }
+    catch (e) { toast(e && e.code === 'declined' ? 'Save cancelled' : 'Saving is not available in this view'); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('Downloaded ' + name);
+}
+const fname = suffix => ($('#name').value.trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') || 'trainer') + suffix;
+$('#exSheet').addEventListener('click', async () => { const sc = +$('#scale').value; save(await toBlob(E.renderSheet(state), sc), fname(`-sheet-${sc}x.png`)); });
+$('#exFrame').addEventListener('click', async () => { const sc = +$('#scale').value; save(await toBlob({ width: 32, height: 32, data: E.render(state, dir, 0) }, sc), fname(`-${dir}-${sc}x.png`)); });
+
+function encode(s) { try { return btoa(unescape(encodeURIComponent(JSON.stringify(s)))); } catch { return ''; } }
+$('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#code').value); toast('Code copied'); } catch { $('#code').select(); toast('Select the code and copy it'); } });
+$('#load').addEventListener('click', () => { try { state = clean(JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim()))))); commit(); toast('Character loaded'); } catch { toast('That code could not be read'); } });
+
+let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+
+// ---- animation: 4 frames at ~7 fps, ground scrolls opposite the facing direction
+const STEP = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
+let last = 0;
+function loop(t) {
+  if (walking && t - last > 140) {
+    last = t; frame = (frame + 1) % 4;
+    const [dx, dy] = STEP[dir]; ox += dx * 4; oy += dy * 4;
+    drawPreview();
+  }
+  requestAnimationFrame(loop);
+}
+selectTab('body'); padState(); renderAll(); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
