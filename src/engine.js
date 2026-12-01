@@ -58,7 +58,8 @@
     const dk = hslToRgb([cool(skin ? 14 : 24), grey ? s : clamp(s * 1.05 + 0.06, 0, 1), clamp(l - (l > 0.8 ? 0.32 : 0.25), 0.04, 1)]);
     const hi = hslToRgb([grey ? h : toward(h, 55, 10), grey ? s : s * 0.92, clamp(l + (l < 0.25 ? 0.15 : 0.1), 0, 0.96)]);
     const ol = hslToRgb([skin ? toward(h, 5, 20) : cool(30), grey ? 0.1 : clamp(s * 0.6, 0, 0.55), clamp(l * 0.2, 0.04, skin ? 0.14 : 0.11)]);
-    const r = { base, sh, hi, dk, ol };
+    const ln = hslToRgb([skin ? toward(h, 10, 12) : cool(26), grey ? s : clamp(s * 0.95 + 0.05, 0, 0.9), clamp(l * (skin ? 0.5 : 0.42), 0.07, skin ? 0.4 : 0.3)]);
+    const r = { base, sh, hi, dk, ol, ln };
     rampCache.set(key, r);
     return r;
   }
@@ -267,7 +268,7 @@
         over: M(5, [...CROWN, ...FBANGS]),
       },
       up: {
-        over: [M(5, [...CROWN, ...BACK]), M(8, ['........aaaa........', '........hhhh........', '........hihh........', '........hihh........', ...fill(9, '........hhhh........'), '........hhHh........', '........hHHh........', '.........HH.........', '.........H..........'])],
+        over: [M(5, [...CROWN, ...BACK]), M(8, ['........aaaa........', '........hhhh........', '........hhhh........', '........hhhh........', ...fill(9, '........hhhh........'), '........hhHh........', '........hHHh........', '.........HH.........', '.........H..........'])],
       },
       side: {
         over: [M(5, [...SCROWN, ...SBACK]), M(7, ['..............ahhh..', '..............ahhhh.', '................hhhh', '................hhhh', '................hHhh', '................hhhh', '................hhhh', '................hhHh', '................hhhH', '.................hHH', '..................H.'])],
@@ -400,6 +401,31 @@
     buf[i] = col[0]; buf[i + 1] = col[1]; buf[i + 2] = col[2]; buf[i + 3] = 255;
   }
 
+  // Procedural hair shading: light from the upper left, clumpy strands, darker underside
+  function hairTone(c, r, rows, y0) {
+    const y = y0 + r, w = rows[r].length;
+    let first = 0; while (first < rows.length && !/[hHiJ]/.test(rows[first])) first++;
+    const depth = r - first;                       // rows below the top of the hair
+    const strand = (c * 3 + r * 5) % 7;            // diagonal clumps
+    const side = c / w;                            // 0 = left, 1 = right
+    if (depth <= 4 && side > 0.15 && side < 0.6 && strand < 3) return 'hi';
+    if (strand === 6 || (side > 0.82 && strand > 2)) return 'sh';
+    if (y >= 13 && strand > 3) return 'sh';
+    if (strand === 4 && y >= 12) return 'dk';
+    return 'base';
+  }
+
+  // Outer silhouette gets a near-black outline (selective outlining, like hand-made DS sprites)
+  function silhouette(buf) {
+    const a = i => buf[i * 4 + 3];
+    const edge = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x; if (!a(i)) continue;
+      if (x === 0 || y === 0 || x === W - 1 || y === H - 1 || !a(i - 1) || !a(i + 1) || !a(i - W) || !a(i + W)) edge[i] = 1;
+    }
+    for (let i = 0; i < W * H; i++) if (edge[i]) { buf[i * 4] = Math.round(buf[i * 4] * 0.3); buf[i * 4 + 1] = Math.round(buf[i * 4 + 1] * 0.28); buf[i * 4 + 2] = Math.round(buf[i * 4 + 2] * 0.32); }
+  }
+
   function drawMask(buf, mask, pal, auto = true) {
     if (!mask) return;
     if (Array.isArray(mask)) return mask.forEach(m => drawMask(buf, m, pal, auto));
@@ -413,7 +439,8 @@
         const [g, tone] = GROUPS[ch];
         let t = tone;
         if (auto && t !== 'ol' && (EMPTY(at(c - 1, r)) || EMPTY(at(c + 1, r)) || EMPTY(at(c, r - 1)) || EMPTY(at(c, r + 1)))) t = 'ol';
-        col = pal[g][t];
+        else if (g === 'hair' && t === 'base') t = hairTone(c, r, rows, mask.y);
+        col = pal[g][t === 'ol' ? 'ln' : t];
       } else if (ch === 'e') col = pal.eye.base;
       else if (ch === 'r') col = pal.blush;
       else col = FIXED[ch];
@@ -430,7 +457,8 @@
         if (EMPTY(reg)) continue;
         const rp = regionPal[reg];
         if (!rp) continue;
-        const y = tpl.y + r, col = rp[TONE[Tn[c]] || 'base'];
+        const tn = TONE[Tn[c]] || 'base';
+        const y = tpl.y + r, col = rp[tn === 'ol' ? 'ln' : tn];
         const dy = foot && y >= 27 ? (c < 10 ? foot[0] : foot[1]) : 0;
         if (dy > 0 && y === 27) put(buf, OX + c, y, col);
         put(buf, OX + c, y + dy, col);
@@ -497,6 +525,16 @@
     draw(L(bag) && L(bag).over, P(s.bagAccent, s.bagColor), L(bag) && L(bag).overAuto);
     draw(L(scarf) && L(scarf).over, P(s.scarfColor));
     draw(L(hair) && L(hair).over, hairPal);
+    // hair casts a soft shadow onto the face just under the bangs
+    if (view !== 'up') {
+      const sk = skin.base, isSkin = i => b[i + 3] && b[i] === sk[0] && b[i + 1] === sk[1] && b[i + 2] === sk[2];
+      const hairMasks = [].concat((L(hair) && L(hair).over) || []);
+      for (const m of hairMasks) for (let r = 0; r < m.rows.length; r++) for (let c = 0; c < m.rows[r].length; c++) {
+        if (EMPTY(m.rows[r][c]) || !EMPTY((m.rows[r + 1] || '')[c])) continue;
+        const x = OX + (m.x || 0) + c, y = m.y + r + 1;
+        if (x >= 0 && x < W && y < H && isSkin((y * W + x) * 4)) put(b, x, y, skin.sh);
+      }
+    }
     if (view !== 'up') {
       draw(EYES[view][s.gender === 'female' ? 'female' : 'male'], P(s.skin), false);
       if (s.blush) draw(BLUSH[view], P(s.skin), false);
@@ -504,6 +542,7 @@
     }
     draw(L(hat) && L(hat).over, P(s.hatColor, s.hatAccent));
 
+    silhouette(b);
     if (view !== 'side') return buf;
     if (dir === 'left') return b;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
